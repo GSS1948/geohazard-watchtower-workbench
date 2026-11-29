@@ -452,8 +452,7 @@ if not havens_df.empty:
         mime="text/plain",
         use_container_width=True
     )
-    else:
-        st.info("No safe havens registered in matrix.")
+
 
 # ==========================================
 # SEISMIC DEPTH ATTENUATION & NOISE SUPPRESSION GATE (TOC VALIDATION)
