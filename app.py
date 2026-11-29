@@ -450,7 +450,8 @@ if not havens_df.empty:
             data=sitrep_txt,
             file_name=f"SITREP_{_sec.replace(' ', '_')}_{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d_%H%M')}.txt",
             mime="text/plain",
-            use_container_width=True
+            use_container_width=True,
+            key="export_sitrep_bottom"
         )
     else:
         st.info("No safe havens registered in matrix.")
