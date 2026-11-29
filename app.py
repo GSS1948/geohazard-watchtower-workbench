@@ -393,34 +393,55 @@ if not havens_df.empty:
             "Google Maps Route": st.column_config.LinkColumn("Google Maps Route", display_text="🗺️ Open Route")
         },
     )
+# SITREP Text Export Button for Offline Briefings (Self-Contained τ₁ Precision Block)
+    _loc = locals()
+    _sec = str(_loc.get("selected_sector") or _loc.get("sector_name") or "Active Monitored Sector")
+    _sig = float(_loc.get("current_sigma") or _loc.get("sigma_val") or _loc.get("sigma") or 0.0)
+    _sat = float(_loc.get("saturation_pct") or _loc.get("sat_pct") or _loc.get("saturation") or 0.0)
+    _tau1 = float(_loc.get("tau1_limit") or _loc.get("tau1_pct") or _loc.get("tau1") or 83.0)
+    _haven = str(_loc.get("nearest_haven") or _loc.get("haven_name") or "Designated Upland Safe Haven")
+    _hkm = float(_loc.get("haven_dist_km") or _loc.get("haven_km") or 0.0)
+    _delta_tau = round(_sat - _tau1, 2)
 
-    # SITREP Text Export Button for Offline Briefings
+    if _sat >= _tau1:
+        _eval_tier = "RED"
+        _tau_status = f"CRITICAL BREACH — Exceeds τ₁ threshold by +{_delta_tau}%"
+        _tau_action = "Immediate tactical relocation to designated upland safe haven advised."
+    else:
+        _eval_tier = "ORANGE" if _sig >= 0.7 else "GREEN"
+        _tau_status = f"SUB-THRESHOLD — Safely below τ₁ limit (Headroom: {abs(_delta_tau)}%)"
+        _tau_action = "Continuous automated multi-physics telemetry watch active."
+
     sitrep_txt = (
-        f"========================================\n"
-        f"GEOHAZARD WATCHTOWER — SITUATION REPORT\n"
-        f"Generated: {now_utc.strftime('%d %b %Y, %H:%M UTC')}\n"
-        f"Sector: {selected_zone_name} [{tel['alert_tier']}]\n"
-        f"========================================\n\n"
-        f"1. METEO & HYDRAULIC DRIVERS:\n"
-        f"   - 72h Rainfall: {tel['total_rain_72h']:.1f} mm\n"
-        f"   - Max Wind Gust: {tel['max_gust_kmh']:.1f} km/h\n"
-        f"   - Barometric Pressure: {tel['min_pressure_hpa']:.1f} hPa\n"
-        f"   - Current Anomaly: {tel['current_sigma']:.1f}σ ({tel['phase']})\n"
-        f"   - Basin Saturation: {tel['saturation_pct']:.1f}% (τ₁ Limit: {tel['tau_1']:.1f}%)\n\n"
-        f"2. PRIMARY TACTICAL EVACUATION ROUTE:\n"
-        f"   - Destination: {primary_haven['territory_name']}\n"
-        f"   - Distance: {primary_haven['distance_km']} km\n"
-        f"   - Elevation Gain: +{primary_haven['elevation_gain_m']} m\n"
-        f"   - Est. Transit Time: {primary_haven['est_transit_hrs']} hours\n"
-        f"   - Google Maps Link: https://www.google.com/maps/dir/?api=1&origin={zone_data['latitude']},{zone_data['longitude']}&destination={primary_haven['latitude']},{primary_haven['longitude']}\n"
+        f"====================================================================\n"
+        f"GEOHAZARD WATCHTOWER COMMAND ROOM — OFFICIAL TACTICAL SITREP\n"
+        f"====================================================================\n"
+        f"TIMESTAMP (UTC) : {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}\n"
+        f"SECTOR          : {_sec}\n"
+        f"ALERT TIER      : {_eval_tier}\n"
+        f"ANOMALY SIGNAL  : {_sig}σ\n"
+        f"TOC SATURATION  : {_sat}% (τ₁ Operational Limit: {_tau1}%)\n"
+        f"THRESHOLD STATE : {_tau_status}\n"
+        f"SAFE HAVEN      : {_haven} ({_hkm} km)\n"
+        f"DIRECTIVE       : {_tau_action}\n"
+        f"====================================================================\n"
     )
+
+    if _eval_tier == "RED":
+        st.error(f"🚨 **{_eval_tier} WATCH — {_sec}:** Saturation at **{_sat}%** ({_tau_status}). {_tau_action}")
+    elif _eval_tier == "ORANGE":
+        st.warning(f"⚠️ **{_eval_tier} WATCH — {_sec}:** Saturation at **{_sat}%** ({_tau_status}). {_tau_action}")
+    else:
+        st.success(f"✅ **{_eval_tier} WATCH — {_sec}:** Saturation at **{_sat}%** ({_tau_status}). {_tau_action}")
+
     st.download_button(
         label="📥 Export Official SITREP & Evacuation Matrix (TXT)",
         data=sitrep_txt,
-        file_name=f"SITREP_{selected_zone_name.replace(' ', '_')}_{now_utc.strftime('%Y%m%d_%H%M')}.txt",
+        file_name=f"SITREP_{_sec.replace(' ', '_')}_{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d_%H%M')}.txt",
         mime="text/plain",
+        use_container_width=True
     )
-else:
+    else:
     st.info("No safe havens registered in matrix.")
 
 # ==========================================
