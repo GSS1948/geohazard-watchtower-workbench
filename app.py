@@ -425,7 +425,7 @@ if not havens_df.empty:
         f"THRESHOLD STATE : {_tau_status}\n"
         f"SAFE HAVEN      : {_haven} ({_hkm} km)\n"
         f"DIRECTIVE       : {_tau_action}\n"
-        f"====================================================================\n"
+        f"====================================================================\n"Stay put - will do at home - it was a frustrating session 
     )
 
     if _eval_tier == "RED":
@@ -444,15 +444,16 @@ if not havens_df.empty:
             mime="text/plain",
             use_container_width=True
         )
+    if sitrep_txt:
+        st.download_button(
+            label="📥 Export Official SITREP & Evacuation Matrix (TXT)",
+            data=sitrep_txt,
+            file_name=f"SITREP_{_sec.replace(' ', '_')}_{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d_%H%M')}.txt",
+            mime="text/plain",
+            use_container_width=True
+        )
     else:
         st.info("No safe havens registered in matrix.")
-    st.download_button(
-        label="📥 Export Official SITREP & Evacuation Matrix (TXT)",
-        data=sitrep_txt,
-        file_name=f"SITREP_{_sec.replace(' ', '_')}_{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d_%H%M')}.txt",
-        mime="text/plain",
-        use_container_width=True
-    )
 
 
 # ==========================================
