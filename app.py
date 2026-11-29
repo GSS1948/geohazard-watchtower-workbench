@@ -425,9 +425,8 @@ if not havens_df.empty:
         f"THRESHOLD STATE : {_tau_status}\n"
         f"SAFE HAVEN      : {_haven} ({_hkm} km)\n"
         f"DIRECTIVE       : {_tau_action}\n"
-        f"====================================================================\n"Stay put - will do at home - it was a frustrating session 
+        f"====================================================================\n"
     )
-
     if _eval_tier == "RED":
         st.error(f"🚨 **{_eval_tier} WATCH — {_sec}:** Saturation at **{_sat}%** ({_tau_status}). {_tau_action}")
     elif _eval_tier == "ORANGE":
