@@ -432,8 +432,19 @@ if not havens_df.empty:
     elif _eval_tier == "ORANGE":
         st.warning(f"⚠️ **{_eval_tier} WATCH — {_sec}:** Saturation at **{_sat}%** ({_tau_status}). {_tau_action}")
     else:
+
         st.success(f"✅ **{_eval_tier} WATCH — {_sec}:** Saturation at **{_sat}%** ({_tau_status}). {_tau_action}")
 
+    if sitrep_txt:
+        st.download_button(
+            label="📥 Export Official SITREP & Evacuation Matrix (TXT)",
+            data=sitrep_txt,
+            file_name=f"SITREP_{_sec.replace(' ', '_')}_{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d_%H%M')}.txt",
+            mime="text/plain",
+            use_container_width=True
+        )
+    else:
+        st.info("No safe havens registered in matrix.")
     st.download_button(
         label="📥 Export Official SITREP & Evacuation Matrix (TXT)",
         data=sitrep_txt,
