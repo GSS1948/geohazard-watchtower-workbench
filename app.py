@@ -180,34 +180,6 @@ if st.sidebar.button("🚨 Push Live CAP v1.2 Alert", use_container_width=True, 
         else:
             st.sidebar.error(f"❌ Dispatch failed: {result.get('error', result.get('response_text'))}")
 
-webhook_secret = st.sidebar.text_input(
-    "HMAC-SHA256 Secret Key",
-    value="WATCHTOWER-KEY-2026",
-    type="password",
-    key="cap_webhook_secret_input"
-)
-
-if st.sidebar.button("🚨 Push Live CAP v1.2 Alert", use_container_width=True, key="push_cap_btn"):
-    with st.spinner("Transmitting signed OASIS CAP v1.2 XML..."):
-        # Pull live telemetry from the active selected corridor
-        live_id = str(zone_data.get("zone_id", zone_data.get("id", "WATCHTOWER-ZONE")))
-        live_sigma = float(tel.get("sigma", tel.get("anomaly_sigma", 0.0)))
-        live_sat = float(tel.get("saturation_pct", tel.get("saturation", 0.0)))
-        live_haven_dist = float(havens_df.iloc[0]["distance_km"]) if (not havens_df.empty and "distance_km" in havens_df.columns) else 15.0
-
-        result = dispatch_cap_alert_webhook(
-            corridor_id=live_id,
-            corridor_name=selected_zone_name,
-            anomaly_sigma=live_sigma,
-            saturation_pct=live_sat,
-            safe_haven_distance_km=live_haven_dist,
-            webhook_url=target_webhook,
-            secret_key=webhook_secret
-        )
-        if result.get("success"):
-            st.sidebar.success(f"✅ Dispatched! ID: {result['message_id']} (HTTP {result['status_code']})")
-        else:
-            st.sidebar.error(f"❌ Dispatch failed: {result.get('error', result.get('response_text'))}")
 now_utc = tel["now_utc"]
 now_ist = now_utc + timedelta(hours=5, minutes=30)
 deadline_utc = tel["deadline_utc"]
@@ -219,7 +191,6 @@ red_count = int((triage_df["Status"].str.contains("RED")).sum())
 orange_count = int((triage_df["Status"].str.contains("ORANGE")).sum())
 yellow_count = int((triage_df["Status"].str.contains("YELLOW")).sum())
 green_count = int((triage_df["Status"].str.contains("GREEN")).sum())
-
 st.markdown(
     f"**LIVE WATCH CLOCK:** `{now_utc.strftime('%d %b %Y, %H:%M UTC')}` | `{now_ist.strftime('%H:%M IST')}`  "
     f"•  **GLOBAL SWEEP:** `🔴 {red_count} RED` | `🟠 {orange_count} ORANGE` | `🟡 {yellow_count} YELLOW` | `🟢 {green_count} GREEN`"
