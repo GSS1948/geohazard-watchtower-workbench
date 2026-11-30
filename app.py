@@ -5,7 +5,92 @@ import pandas as pd
 import streamlit as st
 import pydeck as pdk
 import engine
+import hashlib
+import hmac
+import time
+import xml.etree.ElementTree as ET
+import requests
 
+def dispatch_cap_alert_webhook(
+    corridor_id: str,
+    corridor_name: str,
+    anomaly_sigma: float,
+    saturation_pct: float,
+    safe_haven_distance_km: float,
+    webhook_url: str,
+    secret_key: str
+) -> dict:
+    """
+    Constructs an official OASIS CAP v1.2 XML payload from Geohazard Watchtower telemetry
+    and pushes it securely via an HMAC-authenticated HTTPS webhook to regional emergency war rooms.
+    """
+    
+    # 1. Generate unique identifier and timestamp
+    timestamp_str = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
+    msg_id = f"GSS-WATCHTOWER-{corridor_id}-{int(time.time())}"
+    
+    # 2. Construct Root <alert> Element (OASIS CAP v1.2 Namespace)
+    alert = ET.Element("alert", xmlns="urn:oasis:names:tc:emergency:cap:1.2")
+    
+    ET.SubElement(alert, "identifier").text = msg_id
+    ET.SubElement(alert, "sender").text = "controlroom@gspersonal.com"
+    ET.SubElement(alert, "sent").text = timestamp_str
+    ET.SubElement(alert, "status").text = "Actual"
+    ET.SubElement(alert, "msgType").text = "Alert"
+    ET.SubElement(alert, "scope").text = "Public"
+    
+    # 3. Construct <info> Block (Actionable Intelligence for Duty Officers)
+    info = ET.SubElement(alert, "info")
+    
+    ET.SubElement(info, "category").text = "Geophysical"
+    ET.SubElement(info, "event").text = f"Critical Saturation Threshold Breach: {corridor_name}"
+    ET.SubElement(info, "urgency").text = "Immediate"
+    ET.SubElement(info, "severity").text = "Severe"
+    ET.SubElement(info, "certainty").text = "Observed"
+    
+    # Description embedding the 3.0-sigma metric and tactical DEM safe-haven vector
+    description_text = (
+        f"AUTOMATED GEOPHYSICAL ALERT:\n"
+        f"Corridor: {corridor_name} ({corridor_id})\n"
+        f"Empirical Deviation: {anomaly_sigma:.2f} sigma (Non-random threshold >3.0 sigma)\n"
+        f"Basin Saturation: {saturation_pct:.1f}%\n"
+        f"TACTICAL EVACUATION DIRECTIVE: Direct local convoys to 15km DEM Upland Safe Haven "
+        f"located approximately {safe_haven_distance_km:.1f} km from sector core."
+    )
+    ET.SubElement(info, "description").text = description_text
+    
+    # 4. Serialize XML to string
+    xml_payload = ET.tostring(alert, encoding="utf-8", xml_declaration=True)
+    
+    # 5. Generate HMAC-SHA256 Security Signature for Control Room Authentication
+    signature = hmac.new(
+        secret_key.encode("utf-8"),
+        xml_payload,
+        hashlib.sha256
+    ).hexdigest()
+    
+    headers = {
+        "Content-Type": "application/xml; charset=utf-8",
+        "X-Signature": f"sha256={signature}",
+        "User-Agent": "GeohazardWatchtower-Engine/1.0"
+    }
+    
+    # 6. Execute Secure Dispatch
+    try:
+        response = requests.post(webhook_url, data=xml_payload, headers=headers, timeout=10)
+        return {
+            "status_code": response.status_code,
+            "success": response.ok,
+            "message_id": msg_id,
+            "response_text": response.text[:200]
+        }
+    except requests.exceptions.RequestException as e:
+        return {
+            "status_code": 500,
+            "success": False,
+            "message_id": msg_id,
+            "error": str(e)
+        }
 st.set_page_config(
     page_title="Geohazard Watchtower Command Room",
     page_icon="🛰️",
@@ -47,7 +132,44 @@ st.sidebar.markdown(
 zone_data = df_zones[df_zones["territory_name"] == selected_zone_name].iloc[0]
 tel = telemetry_map[selected_zone_name]
 havens_df = engine.rank_safe_havens(df_zones, zone_data, telemetry_map=telemetry_map)
+st.sidebar.markdown("---")
+st.sidebar.subheader("📡 War Room CAP v1.2 Push")
 
+target_webhook = st.sidebar.text_input(
+    "Control Room Webhook URL",
+    value="https://httpbin.org/post",
+    help="Paste a partner agency's CAP ingestion URL (e.g., NDRRMA or regional control room).",
+    key="cap_webhook_url_input"
+)
+
+webhook_secret = st.sidebar.text_input(
+    "HMAC-SHA256 Secret Key",
+    value="WATCHTOWER-KEY-2026",
+    type="password",
+    key="cap_webhook_secret_input"
+)
+
+if st.sidebar.button("🚨 Push Live CAP v1.2 Alert", use_container_width=True, key="push_cap_btn"):
+    with st.spinner("Transmitting signed OASIS CAP v1.2 XML..."):
+        # Pull live telemetry from the active selected corridor
+        live_id = str(zone_data.get("zone_id", zone_data.get("id", "WATCHTOWER-ZONE")))
+        live_sigma = float(tel.get("sigma", tel.get("anomaly_sigma", 0.0)))
+        live_sat = float(tel.get("saturation_pct", tel.get("saturation", 0.0)))
+        live_haven_dist = float(havens_df.iloc[0]["distance_km"]) if (not havens_df.empty and "distance_km" in havens_df.columns) else 15.0
+
+        result = dispatch_cap_alert_webhook(
+            corridor_id=live_id,
+            corridor_name=selected_zone_name,
+            anomaly_sigma=live_sigma,
+            saturation_pct=live_sat,
+            safe_haven_distance_km=live_haven_dist,
+            webhook_url=target_webhook,
+            secret_key=webhook_secret
+        )
+        if result.get("success"):
+            st.sidebar.success(f"✅ Dispatched! ID: {result['message_id']} (HTTP {result['status_code']})")
+        else:
+            st.sidebar.error(f"❌ Dispatch failed: {result.get('error', result.get('response_text'))}")
 now_utc = tel["now_utc"]
 now_ist = now_utc + timedelta(hours=5, minutes=30)
 deadline_utc = tel["deadline_utc"]
