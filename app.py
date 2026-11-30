@@ -151,6 +151,44 @@ webhook_secret = st.sidebar.text_input(
 
 if st.sidebar.button("🚨 Push Live CAP v1.2 Alert", use_container_width=True, key="push_cap_btn"):
     with st.spinner("Transmitting signed OASIS CAP v1.2 XML..."):
+        # Safely extract live identifiers and telemetry from zone_data, tel, and havens_df
+        live_id = str(zone_data.get("zone_id", zone_data.get("territory_id", selected_zone_name)))
+        
+        # Pull sigma and saturation safely with sensible fallbacks
+        live_sigma = float(tel.get("sigma", tel.get("anomaly_sigma", 3.0)))
+        live_sat = float(tel.get("saturation_pct", tel.get("saturation", 85.0)))
+        
+        # Pull the top-ranked safe haven distance if available
+        live_haven_dist = 15.0
+        if havens_df is not None and not havens_df.empty:
+            for dist_col in ["distance_km", "dist_km", "distance"]:
+                if dist_col in havens_df.columns:
+                    live_haven_dist = float(havens_df.iloc[0][dist_col])
+                    break
+
+        result = dispatch_cap_alert_webhook(
+            corridor_id=live_id,
+            corridor_name=selected_zone_name,
+            anomaly_sigma=live_sigma,
+            saturation_pct=live_sat,
+            safe_haven_distance_km=live_haven_dist,
+            webhook_url=target_webhook,
+            secret_key=webhook_secret
+        )
+        if result.get("success"):
+            st.sidebar.success(f"✅ Dispatched! ID: {result['message_id']} (HTTP {result['status_code']})")
+        else:
+            st.sidebar.error(f"❌ Dispatch failed: {result.get('error', result.get('response_text'))}")
+
+webhook_secret = st.sidebar.text_input(
+    "HMAC-SHA256 Secret Key",
+    value="WATCHTOWER-KEY-2026",
+    type="password",
+    key="cap_webhook_secret_input"
+)
+
+if st.sidebar.button("🚨 Push Live CAP v1.2 Alert", use_container_width=True, key="push_cap_btn"):
+    with st.spinner("Transmitting signed OASIS CAP v1.2 XML..."):
         # Pull live telemetry from the active selected corridor
         live_id = str(zone_data.get("zone_id", zone_data.get("id", "WATCHTOWER-ZONE")))
         live_sigma = float(tel.get("sigma", tel.get("anomaly_sigma", 0.0)))
