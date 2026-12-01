@@ -1,3 +1,29 @@
+# 🌍 Geohazard Watchtower — Global Tactical Command Room (`v1.0-release`)
+
+**Status:** Production-Ready / Open for 30-Day Institutional Shadow Validation Trials  
+**Author:** Dr. G S Singh (Hon. Professor, Guru Nanak Dev University, Amritsar)  
+**License:** Open-Source Civic & Research Release
+
+---
+
+### Executive Overview
+The **Geohazard Watchtower** is a low-cost, open-access early-warning and situational awareness platform monitoring cascading hydro-meteorological and tectonic anomalies across **34 high-risk global corridors** (including the Hindu Kush Himalaya, Alpine chains, and vulnerable coastal basins).
+
+Built on **Eliyahu M. Goldratt’s Theory of Constraints (TOC)** and open satellite telemetry (**GRACE** groundwater anomalies, **CHIRPS** precipitation, and **MODIS** snow/ice cover), the platform provides **48-to-72-hour lead-time bottleneck flags** paired with dynamic safe-haven proximity matrices.
+
+### Core Architecture (`app.py`)
+* **34-Corridor Bottleneck Engine:** Isolates primary physical choke points (glacial lake outburst thresholds, soil saturation ceilings, and seismic-hydrological coupling) rather than relying on opaque black-box forecasts.
+* **Safe-Haven Proximity Matrix:** Evaluates elevation, road-network accessibility, and hazard buffer zones to rank nearest viable evacuation shelters in real time.
+* **OASIS CAP v1.2 Interoperability:** Generates standardized Common Alerting Protocol (CAP v1.2 XML) payloads with HMAC-SHA256 verification for zero-friction ingestion by national and state Emergency Operations Centers (EOCs).
+* **Zero-Cost Stack:** Engineered to run on modest local hardware or free cloud tiers using Python, NumPy, Pandas, Streamlit, and Google Earth Engine (`punjab-water-model`).
+
+### Institutional Shadow Trial Protocol
+Disaster management agencies (e.g., ICIMOD, NDRRMA, State DMAs) may evaluate the Watchtower in parallel with existing control room systems at zero infrastructure cost:
+1. **View-Only Monitoring:** Track live corridor status and bottleneck alerts directly in the browser UI.
+2. **Webhook Sandbox Ingestion:** Point a staging HTTPS endpoint to receive signed OASIS CAP v1.2 XML test alerts.
+3. **Contact:** Reach out via GitHub Issues or direct academic correspondence for technical queries.
+
+---
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/GSS1948/geohazard-watchtower-workbench/blob/main/Global_Workbench_for_Macro_Disaster_Studies_Prediction_and_Amelioration.ipynb)
 
 # 🛰️ Geohazard Watchtower Workbench
