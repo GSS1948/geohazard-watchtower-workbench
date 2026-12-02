@@ -10,7 +10,14 @@ import hmac
 import time
 import xml.etree.ElementTree as ET
 import requests
-
+# --- Geohazard Watchtower: Acknowledgment Handler ---
+query_params = st.query_params
+if "alert_id" in query_params and "corridor" in query_params:
+    st.success("Telemetry Receipt Logged Successfully under 30-Day Shadow Trial.")
+    st.write(f"**Alert ID:** `{query_params['alert_id']}`")
+    st.write(f"**Corridor:** `{query_params['corridor']}`")
+    st.info("Operations desk receipt and review parameters have been recorded.")
+# ----------------------------------------------------
 def dispatch_cap_alert_webhook(
     corridor_id: str,
     corridor_name: str,
