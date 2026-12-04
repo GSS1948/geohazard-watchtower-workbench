@@ -5,3 +5,5 @@ numpy
 torch
 geopy
 requests
+matplotlib
+seaborn
