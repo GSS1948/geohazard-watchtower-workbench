@@ -4,15 +4,15 @@ import numpy as np
 
 # --- Page Configuration & Setup ---
 st.set_page_config(
-    page_title="Global Health Risk Engine: Active Longevity Command",
+    page_title="Personal Health Risk Engine: Active Longevity Command",
     page_icon="🛡️",
     layout="wide"
 )
 
-st.title("🛡️ Global Health Risk Engine: Active Longevity Command")
+st.title("🛡️ Personal Health Risk Engine: Active Longevity Command")
 st.markdown("### N-of-1 Personal Telemetry & Subsystem Strain Analysis")
 
-# --- Sample Data Initialization (Fallback if CSV not loaded) ---
+# --- Personal Baseline Data Initialization ---
 @st.cache_data
 def load_telemetry_data():
     np.random.seed(42)
@@ -40,25 +40,8 @@ def load_telemetry_data():
 df = load_telemetry_data()
 latest = df.iloc[-1]
 
-# --- Cohort Configuration Weights ---
-regional_cohorts = {
-    "Mumbai Metropolitan Corridor": {"sys_w": 1.1, "env_w": 1.2, "rec_w": 1.0, "mob_w": 1.0, "aut_w": 1.1},
-    "General Baseline": {"sys_w": 1.0, "env_w": 1.0, "rec_w": 1.0, "mob_w": 1.0, "aut_w": 1.0}
-}
-
-life_stage_cohorts = {
-    "Active Longevity (Senior Tier)": {"mult": 1.15},
-    "Standard Adult": {"mult": 1.0}
-}
-
-selected_region = st.sidebar.selectbox("Select Regional Corridor", list(regional_cohorts.keys()))
-selected_stage = st.sidebar.selectbox("Select Life Stage Tier", list(life_stage_cohorts.keys()))
-
-reg_cfg = regional_cohorts[selected_region]
-stage_cfg = life_stage_cohorts[selected_stage]
-
-# --- Subsystem Strain Computation Engine ---
-def compute_subsystem_strains(row, df_hist, reg_cfg, stage_mult):
+# --- Pure N-of-1 Subsystem Strain Computation Engine ---
+def compute_subsystem_strains(row, df_hist):
     def norm_strain(val, col, higher_is_worse=True):
         if col not in df_hist.columns:
             return 20.0
@@ -68,28 +51,28 @@ def compute_subsystem_strains(row, df_hist, reg_cfg, stage_mult):
         raw_pct = np.clip(25.0 + z * 23.0, 0.0, 98.0)
         return raw_pct
 
-    # 1. Cardiovascular Load
-    cardio = norm_strain(row.get("SysBP", 120), "SysBP", True) * reg_cfg["sys_w"] * stage_mult
+    # 1. Cardiovascular Load (SysBP against personal baseline)
+    cardio = norm_strain(row.get("SysBP", 120), "SysBP", True)
 
     # 2. Environmental & Respiratory Load (AQI)
-    env_resp = norm_strain(row.get("aqi", 100), "aqi", True) * reg_cfg["env_w"] * stage_mult
+    env_resp = norm_strain(row.get("aqi", 100), "aqi", True)
 
     # 3. Fragmented Recovery Deficit: 60% TotalSleep hours + 40% SleepQual
     sleep_dur_strain = norm_strain(row.get("TotalSleep", 7.0), "TotalSleep", False)
     sleep_qual_strain = norm_strain(row.get("SleepQual", 4.0), "SleepQual", False)
-    recovery = (0.60 * sleep_dur_strain + 0.40 * sleep_qual_strain) * reg_cfg["rec_w"] * stage_mult
+    recovery = 0.60 * sleep_dur_strain + 0.40 * sleep_qual_strain
 
     # 4. Mobility & Hydration Balance
-    mobility = norm_strain(row.get("Hydration", 2.4), "Hydration", False) * reg_cfg["mob_w"] * stage_mult
+    mobility = norm_strain(row.get("Hydration", 2.4), "Hydration", False)
 
-    # 5. Musculoskeletal & Lumbar Pain Load
+    # 5. Musculoskeletal & Lumbar Pain Load (driver + sleep-disruption coupling)
     pain_val = float(row.get("Pain", 0))
     pain_base = norm_strain(pain_val, "Pain", True) if pain_val > 0 else 10.0
     nocturnal_pain_penalty = 15.0 if (pain_val >= 2 and float(row.get("SleepQual", 4.0)) <= 3.0) else 0.0
-    musculoskeletal = (pain_base + nocturnal_pain_penalty) * reg_cfg["aut_w"] * stage_mult
+    musculoskeletal = pain_base + nocturnal_pain_penalty
 
     # 6. Acute Autonomic Stress
-    autonomic = (float(row.get("sudden stress", 0)) * 55.0) * reg_cfg["aut_w"] * stage_mult
+    autonomic = float(row.get("sudden stress", 0)) * 55.0
 
     strains = {
         "Cardiovascular Load": round(float(np.clip(cardio, 0, 100)), 1),
@@ -102,7 +85,7 @@ def compute_subsystem_strains(row, df_hist, reg_cfg, stage_mult):
     bottleneck = max(strains, key=strains.get)
     return strains, bottleneck, strains[bottleneck]
 
-strains_now, top_bottleneck, top_strain_val = compute_subsystem_strains(latest, df, reg_cfg, stage_cfg["mult"])
+strains_now, top_bottleneck, top_strain_val = compute_subsystem_strains(latest, df)
 
 # Z-Score Driver & Multivariate Anomaly Calculations
 numeric_cols = [
@@ -130,11 +113,18 @@ st.subheader("📊 Subsystem Strain Breakdown")
 st_df = pd.DataFrame(list(strains_now.items()), columns=["Subsystem", "Strain (%)"])
 st.bar_chart(st_df.set_index("Subsystem"))
 
-# Historical Trend Plot for Lumbar Pain & Sleep Quality
-st.subheader("📈 30-Day Lumbar Pain & Sleep Fragmentation Trend")
-trend_df = df.tail(30).set_index("Day")[["Pain", "SleepQual", "SysBP"]]
-st.line_chart(trend_df)
+# Split 30-Day Trend Plots for Clean Scaling
+st.subheader("📈 30-Day Personal Telemetry Trends")
+chart_col1, chart_col2 = st.columns(2)
+
+with chart_col1:
+    st.markdown("**Lumbar Pain & Sleep Quality (0–5 Scale)**")
+    st.line_chart(df.tail(30).set_index("Day")[["Pain", "SleepQual"]])
+
+with chart_col2:
+    st.markdown("**Systolic & Diastolic Blood Pressure (mmHg)**")
+    st.line_chart(df.tail(30).set_index("Day")[["SysBP", "DiaBP"]])
 
 st.divider()
-st.markdown("### Physician Summary & Telemetry Insights")
-st.info(f"Analysis indicates primary elevation in **{top_bottleneck}** ({top_strain_val}% strain). Lumbar & Pain Load and Sleep Quality fragmentation have been successfully factored into baseline subsystem weighting and visual telemetry panels.")
+st.markdown("### Personal Telemetry Summary")
+st.info(f"Measured strictly against your personal baseline, the primary constraint is **{top_bottleneck}** ({top_strain_val}% strain). Lumbar & Pain Load and Sleep Quality fragmentation are directly integrated without external cohort adjustments.")
