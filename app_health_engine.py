@@ -1,20 +1,19 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
+import altair as alt
 
 # --- Page Configuration & Setup ---
 st.set_page_config(
     page_title="Personal Health Risk Engine: Active Longevity Command",
     page_icon="🛡️",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
-
-st.title("🛡️ Personal Health Risk Engine: Active Longevity Command")
-st.markdown("### N-of-1 Personal Telemetry & Subsystem Strain Analysis")
 
 # --- Personal Baseline Data Initialization ---
 @st.cache_data
-def load_telemetry_data():
+def load_default_telemetry():
     np.random.seed(42)
     days = pd.date_range(end=pd.Timestamp.today(), periods=210, freq="D")
     data = {
@@ -37,8 +36,37 @@ def load_telemetry_data():
     }
     return pd.DataFrame(data)
 
-df = load_telemetry_data()
+# --- Left Side Panel (Universal N-of-1 Controls) ---
+with st.sidebar:
+    st.header("⚙️ Telemetry Command Controls")
+    st.markdown("Universal N-of-1 calibration—no external demographic or regional biases.")
+    
+    uploaded_file = st.file_uploader(
+        "Upload Personal Telemetry CSV (16 Columns)",
+        type=["csv"],
+        help="Columns: Day, SysBP, DiaBP, Pulse, TotalSleep, SleepQual, Energy, Pain, Steps, Hydration, Temp, humidity, aqi, diet, spo2, sudden stress"
+    )
+    
+    st.divider()
+    lookback_days = st.slider("Trend Window (Days)", min_value=7, max_value=90, value=30, step=1)
+    sigma_threshold = st.slider("Anomaly Alert Threshold (Sigma)", min_value=1.0, max_value=3.5, value=2.0, step=0.1)
+    
+    st.divider()
+    st.caption("Active Schema: 16-Column Personal Baseline")
+
+# Load either uploaded CSV or 210-day baseline
+if uploaded_file is not None:
+    df = pd.read_csv(uploaded_file)
+    if "Day" in df.columns:
+        df["Day"] = pd.to_datetime(df["Day"], errors="coerce")
+else:
+    df = load_default_telemetry()
+
 latest = df.iloc[-1]
+
+# --- Main Header ---
+st.title("🛡️ Personal Health Risk Engine: Active Longevity Command")
+st.markdown("### N-of-1 Personal Telemetry & Subsystem Strain Analysis")
 
 # --- Pure N-of-1 Subsystem Strain Computation Engine ---
 def compute_subsystem_strains(row, df_hist):
@@ -51,7 +79,7 @@ def compute_subsystem_strains(row, df_hist):
         raw_pct = np.clip(25.0 + z * 23.0, 0.0, 98.0)
         return raw_pct
 
-    # 1. Cardiovascular Load (SysBP against personal baseline)
+    # 1. Cardiovascular Load
     cardio = norm_strain(row.get("SysBP", 120), "SysBP", True)
 
     # 2. Environmental & Respiratory Load (AQI)
@@ -100,31 +128,51 @@ for c in numeric_cols:
 driver_col = max(z_latest, key=z_latest.get) if z_latest else "SysBP"
 anomaly_sigma = round(float(np.sqrt(np.mean([v**2 for v in z_latest.values()])) * 1.45), 2) if z_latest else 1.5
 
-# --- UI Panels & Visual Plots ---
+# --- Top KPI Metrics ---
 col1, col2, col3 = st.columns(3)
 col1.metric("Primary System Bottleneck", top_bottleneck, f"{top_strain_val}% Strain")
-col2.metric("Multivariate Anomaly Index", f"{anomaly_sigma} Sigma")
+col2.metric(
+    "Multivariate Anomaly Index",
+    f"{anomaly_sigma} Sigma",
+    "Elevated Alert" if anomaly_sigma >= sigma_threshold else "Within Personal Norm",
+    delta_color="inverse" if anomaly_sigma >= sigma_threshold else "normal"
+)
 col3.metric("Primary Z-Score Driver", driver_col)
 
 st.divider()
 
-# Visual Subsystem Strain Bar Chart
+# --- Subsystem Strain Bar Chart ---
 st.subheader("📊 Subsystem Strain Breakdown")
 st_df = pd.DataFrame(list(strains_now.items()), columns=["Subsystem", "Strain (%)"])
 st.bar_chart(st_df.set_index("Subsystem"))
 
-# Split 30-Day Trend Plots for Clean Scaling
-st.subheader("📈 30-Day Personal Telemetry Trends")
+# --- Dynamic Lookback Trend Plots ---
+st.subheader(f"📈 {lookback_days}-Day Personal Telemetry Trends")
+recent_df = df.tail(lookback_days).copy()
 chart_col1, chart_col2 = st.columns(2)
 
 with chart_col1:
     st.markdown("**Lumbar Pain & Sleep Quality (0–5 Scale)**")
-    st.line_chart(df.tail(30).set_index("Day")[["Pain", "SleepQual"]])
+    st.line_chart(recent_df.set_index("Day")[["Pain", "SleepQual"]])
 
 with chart_col2:
     st.markdown("**Systolic & Diastolic Blood Pressure (mmHg)**")
-    st.line_chart(df.tail(30).set_index("Day")[["SysBP", "DiaBP"]])
+    bp_melted = recent_df.melt(id_vars=["Day"], value_vars=["SysBP", "DiaBP"], var_name="Metric", value_name="mmHg")
+    bp_chart = (
+        alt.Chart(bp_melted)
+        .mark_line(point=True)
+        .encode(
+            x=alt.X("Day:T", title="Date"),
+            y=alt.Y("mmHg:Q", scale=alt.Scale(zero=False), title="mmHg"),
+            color=alt.Color("Metric:N", title="BP Metric")
+        )
+        .properties(height=300)
+    )
+    st.altair_chart(bp_chart, use_container_width=True)
 
 st.divider()
 st.markdown("### Personal Telemetry Summary")
-st.info(f"Measured strictly against your personal baseline, the primary constraint is **{top_bottleneck}** ({top_strain_val}% strain). Lumbar & Pain Load and Sleep Quality fragmentation are directly integrated without external cohort adjustments.")
+if anomaly_sigma >= sigma_threshold:
+    st.warning(f"⚠️ **Alert ({anomaly_sigma} Sigma ≥ {sigma_threshold} Threshold):** Primary constraint is **{top_bottleneck}** ({top_strain_val}% strain), driven primarily by **{driver_col}**.")
+else:
+    st.info(f"✅ **Stable Baseline ({anomaly_sigma} Sigma):** Measured strictly against your personal baseline, the primary constraint is **{top_bottleneck}** ({top_strain_val}% strain).")
