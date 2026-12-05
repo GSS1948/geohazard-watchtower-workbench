@@ -5,29 +5,27 @@ import altair as alt
 
 # --- Page Configuration ---
 st.set_page_config(
-    page_title="Global & N-of-1 Health Risk Engine: Clinical & Longevity Command",
+    page_title="Multi-Domain Health Risk Engine: Clinical & Longevity Command",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# --- 1. Epidemiological & Physiological Phenotype Profiles ---
-# Restores multi-domain sensitivity without artificial racial/geographic stereotypes:
-# Calibrates subsystem amplification based on clinical vulnerability phenotypes.
+# --- 1. Epidemiological & Regional Vulnerability Phenotype Profiles ---
 PHENOTYPE_PROFILES = {
     "Unadjusted N-of-1 Personal Baseline": {
         "desc": "Pure statistical deviation against the individual's own historical baseline (1.0x uniform weighting).",
         "weights": {"cardio": 1.0, "metabolic": 1.0, "respiratory": 1.0, "recovery": 1.0, "musculoskeletal": 1.0, "autonomic": 1.0, "hydration": 1.0},
         "primary_flags": ["SysBP", "TotalSleep", "Pain"]
     },
-    "Metabolic & Glycemic Vulnerability Profile": {
-        "desc": "Amplifies glycemic/dietary load, sedentary step deficits, and vascular-metabolic coupling.",
-        "weights": {"cardio": 1.20, "metabolic": 1.45, "respiratory": 1.00, "recovery": 1.15, "musculoskeletal": 1.05, "autonomic": 1.15, "hydration": 1.20},
+    "Urban Metabolic & Glycemic Corridor Profile": {
+        "desc": "Amplifies glycemic/dietary load, sedentary step deficits, and urban metabolic-vascular coupling.",
+        "weights": {"cardio": 1.20, "metabolic": 1.45, "respiratory": 1.05, "recovery": 1.15, "musculoskeletal": 1.05, "autonomic": 1.15, "hydration": 1.20},
         "primary_flags": ["diet", "Steps", "SysBP", "Glucose"]
     },
-    "Cardiopulmonary & Environmental Exposure Profile": {
-        "desc": "Heightens sensitivity to particulate/AQI spikes, SpO2 dips, heat-humidity index, and systolic load.",
-        "weights": {"cardio": 1.35, "metabolic": 1.00, "respiratory": 1.45, "recovery": 1.10, "musculoskeletal": 1.00, "autonomic": 1.20, "hydration": 1.25},
+    "High-Altitude & Environmental Stress Profile": {
+        "desc": "Heightens sensitivity to particulate/AQI spikes, SpO2 atmospheric shifts, and barometric/thermal load.",
+        "weights": {"cardio": 1.35, "metabolic": 1.00, "respiratory": 1.50, "recovery": 1.10, "musculoskeletal": 1.00, "autonomic": 1.20, "hydration": 1.30},
         "primary_flags": ["aqi", "spo2", "SysBP", "Temp"]
     },
     "Adiposity & Sedentary Load Profile": {
@@ -42,7 +40,7 @@ PHENOTYPE_PROFILES = {
     }
 }
 
-# --- 2. Baseline Data Loader (16-Column Schema + Optional Clinical Labs) ---
+# --- 2. Baseline Data Loader (16-Column Schema + Optional Labs) ---
 @st.cache_data
 def load_default_telemetry():
     np.random.seed(42)
@@ -67,12 +65,12 @@ def load_default_telemetry():
     }
     return pd.DataFrame(data)
 
-# --- 3. Left Sidebar: Clinical & Telemetry Controls ---
+# --- 3. Left Sidebar: Clinical & Regional Phenotype Controls ---
 with st.sidebar:
-    st.header("⚙️ Clinical & Telemetry Controls")
+    st.header("⚙️ Regional & Clinical Controls")
     
     selected_profile = st.selectbox(
-        "Epidemiological / Vulnerability Phenotype",
+        "Vulnerability & Regional Phenotype",
         list(PHENOTYPE_PROFILES.keys()),
         index=0
     )
@@ -83,7 +81,7 @@ with st.sidebar:
     uploaded_file = st.file_uploader(
         "Upload Telemetry / Clinical CSV",
         type=["csv"],
-        help="Supports your 16-column schema (Day, SysBP, DiaBP, Pulse, TotalSleep, SleepQual, Energy, Pain, Steps, Hydration, Temp, humidity, aqi, diet, spo2, sudden stress) plus optional Glucose/BMI."
+        help="Supports your 16-column schema plus optional Glucose/BMI."
     )
     
     lookback_days = st.slider("Analysis Lookback Window (Days)", min_value=14, max_value=120, value=30, step=1)
@@ -108,20 +106,19 @@ def compute_subsystem_strains(row, df_hist, weights):
         s = pd.to_numeric(df_hist[col], errors="coerce").dropna()
         if len(s) < 5:
             return 20.0
-        # Use Median & MAD (Median Absolute Deviation) fallback for outlier-resistant baseline
         med = s.median()
         mad = np.median(np.abs(s - med))
         scale = max(1.4826 * mad, s.std(), 1e-5)
         z = (float(val) - med) / scale if higher_is_worse else (med - float(val)) / scale
         return float(np.clip(25.0 + z * 22.0, 0.0, 98.0))
 
-    # 1. Cardiovascular & Hemodynamic Load (SysBP + DiaBP + Pulse pressure coupling)
+    # 1. Cardiovascular & Hemodynamic Load
     sys_s = robust_z_strain(row.get("SysBP", 120), "SysBP", True)
     dia_s = robust_z_strain(row.get("DiaBP", 80), "DiaBP", True)
     pulse_s = robust_z_strain(row.get("Pulse", 70), "Pulse", True)
     cardio = (0.55 * sys_s + 0.25 * dia_s + 0.20 * pulse_s) * weights["cardio"]
 
-    # 2. Metabolic, Glycemic & Sedentary Load (Steps deficit + Dietary load + optional Glucose/BMI)
+    # 2. Metabolic & Glycemic Load
     step_s = robust_z_strain(row.get("Steps", 6500), "Steps", False)
     diet_s = robust_z_strain(row.get("diet", 1), "diet", True)
     if "Glucose" in df_hist.columns and pd.notna(row.get("Glucose")):
@@ -131,30 +128,30 @@ def compute_subsystem_strains(row, df_hist, weights):
         metabolic_raw = 0.55 * step_s + 0.45 * diet_s
     metabolic = metabolic_raw * weights["metabolic"]
 
-    # 3. Cardiopulmonary & Environmental Load (AQI + SpO2 dip + Heat/Humidity stress)
+    # 3. Cardiopulmonary & Environmental Load
     aqi_s = robust_z_strain(row.get("aqi", 100), "aqi", True)
     spo2_s = robust_z_strain(row.get("spo2", 98), "spo2", False)
     temp_s = robust_z_strain(row.get("Temp", 28), "Temp", True)
     respiratory = (0.50 * aqi_s + 0.35 * spo2_s + 0.15 * temp_s) * weights["respiratory"]
 
-    # 4. Sleep Architecture & Recovery Deficit (Duration + Quality fragmentation + Energy)
+    # 4. Sleep Architecture & Recovery Deficit
     dur_s = robust_z_strain(row.get("TotalSleep", 7.0), "TotalSleep", False)
     qual_s = robust_z_strain(row.get("SleepQual", 4.0), "SleepQual", False)
     eng_s = robust_z_strain(row.get("Energy", 7.0), "Energy", False)
     recovery = (0.45 * dur_s + 0.35 * qual_s + 0.20 * eng_s) * weights["recovery"]
 
-    # 5. Musculoskeletal & Lumbar Pain Load (Pain + Nocturnal Sleep Disruption Coupling)
+    # 5. Musculoskeletal & Lumbar Pain Load
     pain_val = float(row.get("Pain", 0))
     pain_base = robust_z_strain(pain_val, "Pain", True) if pain_val > 0 else 10.0
     nocturnal_coupling = 16.0 if (pain_val >= 2 and float(row.get("SleepQual", 4.0)) <= 3.0) else 0.0
     musculoskeletal = (pain_base + nocturnal_coupling) * weights["musculoskeletal"]
 
-    # 6. Hydration & Thermoregulatory Balance (Hydration deficit + Ambient Humidity/Temp)
+    # 6. Hydration & Thermoregulatory Balance
     hyd_s = robust_z_strain(row.get("Hydration", 2.4), "Hydration", False)
     hum_s = robust_z_strain(row.get("humidity", 60), "humidity", True)
     hydration = (0.75 * hyd_s + 0.25 * hum_s) * weights["hydration"]
 
-    # 7. Acute Autonomic & Neuro-Endocrine Stress
+    # 7. Acute Autonomic Stress
     stress_flag = float(row.get("sudden stress", 0))
     autonomic = ((stress_flag * 55.0) + (0.25 * pulse_s)) * weights["autonomic"]
 
@@ -170,17 +167,16 @@ def compute_subsystem_strains(row, df_hist, weights):
     bottleneck = max(strains, key=strains.get)
     return strains, bottleneck, strains[bottleneck]
 
-# Compute latest day & rolling 7-day average strains to eliminate single-day noise
 latest = df.iloc[-1]
 strains_now, top_bottleneck, top_strain_val = compute_subsystem_strains(latest, df, profile_cfg["weights"])
 
-# Compute 7-day rolling subsystem strains for clinical stability verification
+# 7-day rolling average for sustained baseline comparison
 recent_7 = df.tail(7)
 rolling_strains_list = [compute_subsystem_strains(r, df, profile_cfg["weights"])[0] for _, r in recent_7.iterrows()]
 rolling_avg_strains = pd.DataFrame(rolling_strains_list).mean().round(1).to_dict()
 sustained_bottleneck = max(rolling_avg_strains, key=rolling_avg_strains.get)
 
-# Multivariate Anomaly Index (Robust MAD-scaled Z-scores across all active telemetry)
+# Multivariate Anomaly Index
 candidate_cols = [
     c for c in ["SysBP", "DiaBP", "Pulse", "TotalSleep", "SleepQual", "Energy", "Pain", "Steps", "Hydration", "aqi", "diet", "spo2", "Glucose"]
     if c in df.columns
@@ -197,7 +193,7 @@ anomaly_sigma = round(float(np.sqrt(np.mean([v**2 for v in z_latest.values()])) 
 
 # --- 5. Main Clinical Dashboard Header & KPI Strip ---
 st.title("🛡️ Multi-Domain Health Risk Engine: Clinical & Longevity Command")
-st.markdown(f"**Active Calibration:** `{selected_profile}` | **Sample Depth:** `{len(df)} Days`")
+st.markdown(f"**Active Phenotype / Regional Lens:** `{selected_profile}` | **Sample Depth:** `{len(df)} Days`")
 
 kpi1, kpi2, kpi3, kpi4 = st.columns(4)
 kpi1.metric("Acute Bottleneck (Today)", top_bottleneck, f"{top_strain_val}% Strain")
@@ -212,7 +208,7 @@ kpi4.metric("Primary Statistical Driver", driver_col, f"Z = {round(z_latest.get(
 
 st.divider()
 
-# --- 6. Subsystem Comparison: Acute (Today) vs. Sustained (7-Day Mean) ---
+# --- 6. Subsystem Comparison: Acute vs. Sustained ---
 st.subheader("📊 7-Subsystem Strain Matrix: Acute vs. 7-Day Sustained Load")
 comp_df = pd.DataFrame({
     "Subsystem": list(strains_now.keys()),
@@ -235,7 +231,7 @@ strain_chart = (
 )
 st.altair_chart(strain_chart, use_container_width=True)
 
-# --- 7. Multi-Domain Longitudinal Trends (Properly Scaled Panels) ---
+# --- 7. Multi-Domain Longitudinal Trends ---
 st.subheader(f"📈 {lookback_days}-Day Multi-Domain Telemetry Trends")
 recent_df = df.tail(lookback_days).copy()
 
@@ -264,7 +260,7 @@ with t_col3:
     ).properties(height=260)
     st.altair_chart(st_c, use_container_width=True)
 
-# --- 8. Dual Clinical & Patient Actionable Interpretation ---
+# --- 8. Clinical & Patient Actionable Summary ---
 st.divider()
 st.subheader("🩺 Clinical & Patient Decision Support Brief")
 
@@ -275,7 +271,7 @@ with c_left:
         f"**Immediate Focus:** Today's highest strain is **{top_bottleneck}** ({top_strain_val}%), "
         f"while your 7-day sustained bottleneck is **{sustained_bottleneck}** ({rolling_avg_strains[sustained_bottleneck]}%).\n\n"
         f"**Actionable Signal:** Primary statistical deviation is in **{driver_col}**. "
-        f"Monitor whether acute spikes settle within 48 hours or persist into your 7-day rolling baseline."
+        f"Monitor whether acute spikes settle within 48 hours or persist into your rolling baseline."
     )
 
 with c_right:
@@ -285,5 +281,5 @@ with c_right:
     st.warning(
         f"**Phenotype Lens:** `{selected_profile}`\n\n"
         f"**Sustained Clinical Flags (≥60% 7-Day Strain):** {flag_summary}.\n\n"
-        f"**Diagnostic Guidance:** Differentiate transient single-day spikes (`{top_bottleneck}`) from chronic multi-day drift (`{sustained_bottleneck}`) before adjusting pharmacotherapy or rehabilitation load."
+        f"**Diagnostic Guidance:** Differentiate transient single-day spikes (`{top_bottleneck}`) from chronic multi-day drift (`{sustained_bottleneck}`) before adjusting clinical or rehabilitation protocols."
     )
