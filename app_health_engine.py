@@ -15,7 +15,6 @@ st.markdown("### N-of-1 Personal Telemetry & Subsystem Strain Analysis")
 # --- Sample Data Initialization (Fallback if CSV not loaded) ---
 @st.cache_data
 def load_telemetry_data():
-    # Synthetic multi-day baseline incorporating your 16 tracking columns
     np.random.seed(42)
     days = pd.date_range(end=pd.Timestamp.today(), periods=210, freq="D")
     data = {
@@ -69,13 +68,13 @@ def compute_subsystem_strains(row, df_hist, reg_cfg, stage_mult):
         raw_pct = np.clip(25.0 + z * 23.0, 0.0, 98.0)
         return raw_pct
 
-    # 1. Cardiovascular Load (SysBP + subtle coupling from fragmented sleep)
+    # 1. Cardiovascular Load
     cardio = norm_strain(row.get("SysBP", 120), "SysBP", True) * reg_cfg["sys_w"] * stage_mult
 
     # 2. Environmental & Respiratory Load (AQI)
     env_resp = norm_strain(row.get("aqi", 100), "aqi", True) * reg_cfg["env_w"] * stage_mult
 
-    # 3. Fragmented Recovery Deficit: 60% TotalSleep hours + 40% SleepQual (captures nocturia interruptions)
+    # 3. Fragmented Recovery Deficit: 60% TotalSleep hours + 40% SleepQual
     sleep_dur_strain = norm_strain(row.get("TotalSleep", 7.0), "TotalSleep", False)
     sleep_qual_strain = norm_strain(row.get("SleepQual", 4.0), "SleepQual", False)
     recovery = (0.60 * sleep_dur_strain + 0.40 * sleep_qual_strain) * reg_cfg["rec_w"] * stage_mult
@@ -83,13 +82,13 @@ def compute_subsystem_strains(row, df_hist, reg_cfg, stage_mult):
     # 4. Mobility & Hydration Balance
     mobility = norm_strain(row.get("Hydration", 2.4), "Hydration", False) * reg_cfg["mob_w"] * stage_mult
 
-    # 5. Musculoskeletal & Lumbar Pain Load (elevated first-class driver + sleep-disruption coupling)
+    # 5. Musculoskeletal & Lumbar Pain Load
     pain_val = float(row.get("Pain", 0))
     pain_base = norm_strain(pain_val, "Pain", True) if pain_val > 0 else 10.0
     nocturnal_pain_penalty = 15.0 if (pain_val >= 2 and float(row.get("SleepQual", 4.0)) <= 3.0) else 0.0
     musculoskeletal = (pain_base + nocturnal_pain_penalty) * reg_cfg["aut_w"] * stage_mult
 
-    # 6. Acute Autonomic Stress (Sudden Stress events)
+    # 6. Acute Autonomic Stress
     autonomic = (float(row.get("sudden stress", 0)) * 55.0) * reg_cfg["aut_w"] * stage_mult
 
     strains = {
@@ -103,7 +102,6 @@ def compute_subsystem_strains(row, df_hist, reg_cfg, stage_mult):
     bottleneck = max(strains, key=strains.get)
     return strains, bottleneck, strains[bottleneck]
 
-# Compute Telemetry Metrics
 strains_now, top_bottleneck, top_strain_val = compute_subsystem_strains(latest, df, reg_cfg, stage_cfg["mult"])
 
 # Z-Score Driver & Multivariate Anomaly Calculations
@@ -119,15 +117,24 @@ for c in numeric_cols:
 driver_col = max(z_latest, key=z_latest.get) if z_latest else "SysBP"
 anomaly_sigma = round(float(np.sqrt(np.mean([v**2 for v in z_latest.values()])) * 1.45), 2) if z_latest else 1.5
 
-# --- Dashboard Layout ---
+# --- UI Panels & Visual Plots ---
 col1, col2, col3 = st.columns(3)
 col1.metric("Primary System Bottleneck", top_bottleneck, f"{top_strain_val}% Strain")
 col2.metric("Multivariate Anomaly Index", f"{anomaly_sigma} Sigma")
 col3.metric("Primary Z-Score Driver", driver_col)
 
 st.divider()
-st.subheader("📊 Subsystem Strain Breakdown")
-st.json(strains_now)
 
+# Visual Subsystem Strain Bar Chart
+st.subheader("📊 Subsystem Strain Breakdown")
+st_df = pd.DataFrame(list(strains_now.items()), columns=["Subsystem", "Strain (%)"])
+st.bar_chart(st_df.set_index("Subsystem"))
+
+# Historical Trend Plot for Lumbar Pain & Sleep Quality
+st.subheader("📈 30-Day Lumbar Pain & Sleep Fragmentation Trend")
+trend_df = df.tail(30).set_index("Day")[["Pain", "SleepQual", "SysBP"]]
+st.line_chart(trend_df)
+
+st.divider()
 st.markdown("### Physician Summary & Telemetry Insights")
-st.info(f"Analysis indicates primary elevation in **{top_bottleneck}** ({top_strain_val}% strain). Lumbar & Pain Load and Sleep Quality fragmentation have been successfully factored into baseline subsystem weighting.")
+st.info(f"Analysis indicates primary elevation in **{top_bottleneck}** ({top_strain_val}% strain). Lumbar & Pain Load and Sleep Quality fragmentation have been successfully factored into baseline subsystem weighting and visual telemetry panels.")
