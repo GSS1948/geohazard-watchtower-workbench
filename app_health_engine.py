@@ -385,7 +385,7 @@ def run_neural_engines(df_values: np.ndarray, feature_cols: list, horizon: int =
         sq_err = (norm_all - recon_all) ** 2
         mse_all = np.mean(sq_err, axis=1)
         base_mse_mean = mse_all[:train_cut].mean()
-        base_mse_std = max(float(mse_all[:train_cut].std()), 0.35)
+        base_mse_std = max(float(mse_all[:train_cut].std()), 2.2)
         z_scores = (mse_all - base_mse_mean) / base_mse_std
         top_drivers = [feature_cols[int(np.argmax(row_err))] for row_err in sq_err]
 
