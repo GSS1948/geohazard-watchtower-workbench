@@ -23,7 +23,7 @@ st.set_page_config(
 st.title("🫀 Multi-Domain Health Risk Engine: Clinical & Longevity Command")
 st.caption(
     "Universal Physiological Coupling + Regional Epidemiological Priors | "
-    "16-Channel N-of-1 Longitudinal & Single-Visit Clinical Telemetry Engine"
+    "16-Channel N-of-1 Longitudinal, Single-Visit Intake & N=1,000/10,000 Population Simulator"
 )
 
 # ---------------------------------------------------------------------------
@@ -235,6 +235,77 @@ def compute_toc_subsystems(row: pd.Series, profile: dict) -> dict:
     }
 
 # ---------------------------------------------------------------------------
+# Vectorized Global Cohort Simulator (N = 1,000 or N = 10,000 Patients)
+# ---------------------------------------------------------------------------
+@st.cache_data(show_spinner=False)
+def simulate_global_cohort(n_patients: int, phenotype_name: str, seed: int = 42) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    profile = PHENOTYPE_PROFILES[phenotype_name]
+    w = profile["weights"]
+
+    # Realistic coupled human physiological distribution
+    stress = rng.choice([0, 1, 2], size=n_patients, p=[0.74, 0.20, 0.06])
+    aqi = np.clip(rng.normal(profile["aqi_base"] + 28.0, 34.0, size=n_patients), 15.0, 260.0)
+    steps = np.clip(rng.normal(profile["steps_target"] - 950.0, 2100.0, size=n_patients) - stress * 700.0, 800.0, 18000.0)
+    sleep = np.clip(rng.normal(profile["sleep_target"] - 0.45, 0.95, size=n_patients) - stress * 0.45, 3.5, 10.5)
+    sleep_qual = np.clip(rng.normal(7.2, 1.3, size=n_patients) - stress * 1.1, 2.0, 10.0)
+    diet = np.clip(rng.normal(7.4, 1.3, size=n_patients) - stress * 0.5, 3.0, 10.0)
+    hydration = np.clip(rng.normal(profile["hydration_target"] - 0.22, 0.42, size=n_patients), 0.8, 4.2)
+    temp = rng.normal(profile["temp_opt"] + 1.2, 3.4, size=n_patients)
+    humidity = np.clip(rng.normal(58.0, 13.0, size=n_patients), 20.0, 95.0)
+    pain = rng.choice([0, 1, 2, 3], size=n_patients, p=[0.66, 0.22, 0.09, 0.03])
+    energy = np.clip(rng.normal(7.5, 1.3, size=n_patients) - pain * 0.8 - stress * 0.6, 2.0, 10.0)
+
+    # Coupled hemodynamics & cardiopulmonary response
+    sys_bp = np.clip(
+        rng.normal(profile["sys_base"] + 6.0, 11.5, size=n_patients)
+        + stress * 7.5
+        + np.maximum(0.0, (profile["steps_target"] - steps) / 1200.0),
+        90.0, 205.0,
+    )
+    dia_bp = np.clip(74.0 + (sys_bp - 118.0) * 0.48 + rng.normal(0.0, 4.5, size=n_patients), 55.0, 125.0)
+    pulse = np.clip(rng.normal(69.0, 8.0, size=n_patients) + stress * 6.5, 48.0, 135.0)
+    spo2 = np.clip(
+        rng.normal(profile["spo2_base"] - 0.3, 0.9, size=n_patients)
+        - np.maximum(0.0, (aqi - 90.0) / 85.0),
+        88.0, 100.0,
+    )
+
+    s_cardio = np.clip((((sys_bp - profile["sys_base"]) / profile["sys_span"]) * 70.0 + np.maximum(0.0, (dia_bp - 76.0) / 16.0) * 20.0 + np.maximum(0.0, (pulse - 68.0) / 18.0) * 10.0) * w["Cardiovascular & Hemodynamic"], 0.0, 100.0)
+    s_metab = np.clip((np.maximum(0.0, (profile["steps_target"] - steps) / 4500.0) * 55.0 + np.maximum(0.0, (8.5 - diet) / 4.5) * 45.0) * w["Metabolic & Glycemic Load"], 0.0, 100.0)
+    s_sleep = np.clip((np.maximum(0.0, (profile["sleep_target"] - sleep) / 2.8) * 60.0 + np.maximum(0.0, (8.0 - sleep_qual) / 5.0) * 40.0) * w["Sleep & Recovery Deficit"], 0.0, 100.0)
+    s_env = np.clip((np.maximum(0.0, (aqi - profile["aqi_base"]) / 115.0) * 55.0 + np.maximum(0.0, (profile["spo2_base"] - spo2) / 4.0) * 30.0 + (np.abs(temp - profile["temp_opt"]) / 9.0) * 15.0) * w["Cardiopulmonary & Environmental"], 0.0, 100.0)
+    s_auto = np.clip(((stress / 2.0) * 65.0 + np.maximum(0.0, (pulse - 70.0) / 20.0) * 35.0) * w["Autonomic & Stress Spike"], 0.0, 100.0)
+    s_hyd = np.clip((np.maximum(0.0, (profile["hydration_target"] - hydration) / 1.1) * 75.0 + np.maximum(0.0, (humidity - 65.0) / 25.0) * 25.0) * w["Hydration & Renal Balance"], 0.0, 100.0)
+    s_pain = np.clip(((pain / 3.0) * 70.0 + np.maximum(0.0, (8.0 - energy) / 5.0) * 30.0) * w["Musculoskeletal & Pain Load"], 0.0, 100.0)
+
+    names = [
+        "Cardiovascular & Hemodynamic",
+        "Metabolic & Glycemic Load",
+        "Sleep & Recovery Deficit",
+        "Cardiopulmonary & Environmental",
+        "Autonomic & Stress Spike",
+        "Hydration & Renal Balance",
+        "Musculoskeletal & Pain Load",
+    ]
+    mat = np.vstack([s_cardio, s_metab, s_sleep, s_env, s_auto, s_hyd, s_pain]).T
+    max_idx = np.argmax(mat, axis=1)
+    peak_strain = np.round(mat[np.arange(n_patients), max_idx], 1)
+
+    return pd.DataFrame({
+        "Patient_ID": [f"PT-{i+1:05d}" for i in range(n_patients)],
+        "Governing_Bottleneck": [names[i] for i in max_idx],
+        "Peak_Strain_Pct": peak_strain,
+        "SysBP": np.round(sys_bp, 0),
+        "DiaBP": np.round(dia_bp, 0),
+        "Pulse": np.round(pulse, 0),
+        "Steps": np.round(steps, 0),
+        "TotalSleep": np.round(sleep, 1),
+        "aqi": np.round(aqi, 0),
+        "spo2": np.round(spo2, 1),
+    })
+
+# ---------------------------------------------------------------------------
 # PyTorch Baseline-Anchored Autoencoder & Recursive LSTM
 # ---------------------------------------------------------------------------
 if TORCH_AVAILABLE:
@@ -299,7 +370,8 @@ def run_neural_engines(df_values: np.ndarray, feature_cols: list, horizon: int =
         sq_err = (norm_all - recon_all) ** 2
         mse_all = np.mean(sq_err, axis=1)
         base_mse_mean = mse_all[:train_cut].mean()
-        base_mse_std = max(mse_all[:train_cut].std(), 1e-4)
+        # Realistic clinical stability floor prevents artificial Z-score inflation on ultra-quiet baselines
+        base_mse_std = max(float(mse_all[:train_cut].std()), 0.35)
         z_scores = (mse_all - base_mse_mean) / base_mse_std
         top_drivers = [feature_cols[int(np.argmax(row_err))] for row_err in sq_err]
 
@@ -474,12 +546,13 @@ col4.metric(
 )
 
 # ---------------------------------------------------------------------------
-# Tabs: 7-Subsystem Matrix | Deep Autoencoder & LSTM | Cross-Phenotype Comparison
+# Tabs: 7-Subsystem Matrix | Autoencoder & LSTM | Cross-Phenotype | N=1000/10000 Simulator
 # ---------------------------------------------------------------------------
-tab1, tab2, tab3 = st.tabs([
+tab1, tab2, tab3, tab4 = st.tabs([
     "🎯 7-Subsystem Strain & Vitals Trends",
     "🧠 Deep Autoencoder & Recursive LSTM Forecast",
-    "🌍 Global Cross-Phenotype Clinical Matrix"
+    "🌍 Global Cross-Phenotype Clinical Matrix",
+    "👥 Population Cohort Simulator (N = 1,000 / 10,000)"
 ])
 
 with tab1:
@@ -535,3 +608,40 @@ with tab3:
             "Priority Flags": ", ".join(p_prof["priority_flags"]),
         })
     st.dataframe(pd.DataFrame(matrix_rows), use_container_width=True, hide_index=True)
+
+with tab4:
+    st.subheader("👥 Global Population Stress-Test Simulator (N = 1,000 / 10,000)")
+    st.caption(
+        "Generates synthetic multi-patient cohorts calibrated to the selected regional phenotype to benchmark "
+        "governing bottleneck prevalence and high-strain triage rates (> 60% strain) at population scale."
+    )
+    sim_col1, sim_col2 = st.columns([1, 2])
+    cohort_n = sim_col1.radio("Cohort Sample Size (N)", [1000, 10000], index=0, horizontal=True)
+    sim_col2.info(f"**Active Population Lens:** {selected_phenotype}")
+
+    df_cohort = simulate_global_cohort(cohort_n, selected_phenotype)
+    high_risk_pct = round(float((df_cohort["Peak_Strain_Pct"] >= 60.0).mean() * 100.0), 1)
+    top_pop_bottleneck = df_cohort["Governing_Bottleneck"].value_counts().idxmax()
+    top_pop_share = round(float((df_cohort["Governing_Bottleneck"] == top_pop_bottleneck).mean() * 100.0), 1)
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Simulated Cohort Size", f"N = {cohort_n:,}")
+    m2.metric("Primary Population Bottleneck", top_pop_bottleneck, f"{top_pop_share}% of Cohort")
+    m3.metric("High-Strain Triage Rate (≥ 60%)", f"{high_risk_pct}%", f"{int(cohort_n * high_risk_pct / 100):,} Patients Flagged")
+
+    dist_df = (
+        df_cohort["Governing_Bottleneck"]
+        .value_counts(normalize=True)
+        .mul(100.0)
+        .round(1)
+        .rename("Cohort Share (%)")
+        .to_frame()
+    )
+    st.bar_chart(dist_df)
+
+    st.subheader("Sample High-Strain Triage Records (Top 15 Patients)")
+    st.dataframe(
+        df_cohort.sort_values("Peak_Strain_Pct", ascending=False).head(15),
+        use_container_width=True,
+        hide_index=True,
+    )
