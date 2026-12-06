@@ -262,4 +262,7 @@ with st.sidebar:
         personal_sugar_norm = st.number_input(
             "Your Long-Term Personal Normal Sugar (mg/dL — 0 = Use Cohort)",
             0, 300, 0, 5,
-            help="If your blood sugar sits steadily at a higher level for years
+            personal_sugar_norm = st.number_input(
+         "Your Long-Term Personal Normal Sugar (mg/dL — 0 = Use Cohort)",
+         0, 300, 0, 5,
+     )
