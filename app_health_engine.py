@@ -13,7 +13,7 @@ st.set_page_config(
 )
 
 st.title("🫀 Human Longevity & TOC Watchtower")
-st.caption("Sifting 16 Physiological & Environmental Channels Down to the Vital Few Governing Constraints")
+st.caption("Unity in Physiological Laws • Diversity Across Global Populations & Personal N-of-1 Baselines")
 
 # ---------------------------------------------------------------------------
 # Standardized 16-Column Schema & Built-In Reference Telemetry
@@ -57,51 +57,87 @@ SAMPLE_CSV = """Day,SysBP,DiaBP,Pulse,TotalSleep,SleepQual,Energy,Pain,Steps,Hyd
 30,138,86,76,6.2,6,6,1,5500,1.9,25.5,68,125,7,97,1"""
 
 # ---------------------------------------------------------------------------
-# Regional Heritage & Empirical Cohort Priors (Unity & Diversity)
+# Inclusive Global & Personal Phenotype Profiles
 # ---------------------------------------------------------------------------
 DIVERSITY_PROFILES = {
     "South Asian (ICMR-INDIAB & LASI)": {
         "cohort": "ICMR-INDIAB (N = 113,043) & LASI (N = 73,396)",
+        "is_personal": False,
         "sys_base": 115.0, "dia_base": 75.0, "pulse_base": 68.0, "sleep_base": 7.5,
-        "steps_base": 7500.0, "hyd_base": 2.6, "aqi_base": 55.0, "temp_base": 24.5, "spo2_base": 98.0,
-        "sensitivities": {"SysBP": 1.35, "DiaBP": 1.25, "Steps": 1.35, "diet": 1.35, "aqi": 1.25, "TotalSleep": 1.15},
-        "context_note": "Earlier vascular & glycemic inflection (~115 mmHg SysBP); post-meal movement (Steps) and carbohydrate balance are high-leverage controls.",
+        "steps_base": 7500.0, "hyd_base": 2.6, "aqi_base": 55.0, "temp_base": 24.5,
+        "spo2_base": 98.0, "sugar_base": 98.0,
+        "sensitivities": {
+            "SysBP": 1.35, "DiaBP": 1.25, "BloodSugar": 1.40, "MetabolicLoad": 1.35,
+            "Steps": 1.30, "diet": 1.30, "aqi": 1.25, "TotalSleep": 1.15,
+        },
+        "context_note": "Earlier vascular & glycemic inflection (~115 mmHg SysBP; >98 mg/dL fasting glucose); post-meal movement (Steps) and carbohydrate balance are high-leverage controls.",
+    },
+    "African / Afro-Caribbean (AWI-Gen & H3Africa)": {
+        "cohort": "AWI-Gen / H3Africa & Jackson Heart Study (N > 25,000)",
+        "is_personal": False,
+        "sys_base": 115.0, "dia_base": 75.0, "pulse_base": 68.0, "sleep_base": 7.4,
+        "steps_base": 7500.0, "hyd_base": 2.6, "aqi_base": 50.0, "temp_base": 25.0,
+        "spo2_base": 98.0, "sugar_base": 100.0,
+        "sensitivities": {
+            "SysBP": 1.40, "DiaBP": 1.35, "Hydration": 1.25,
+            "BloodSugar": 1.25, "MetabolicLoad": 1.20, "TotalSleep": 1.15,
+        },
+        "context_note": "Heightened vascular & sodium-volume sensitivity; systolic/diastolic pressure control, steady hydration, and sleep regularity are primary levers.",
     },
     "Latin American / High-Altitude (ENSANUT & MCPS)": {
         "cohort": "ENSANUT & Mexico City Prospective Study (N > 150,000)",
+        "is_personal": False,
         "sys_base": 117.0, "dia_base": 76.0, "pulse_base": 69.0, "sleep_base": 7.5,
-        "steps_base": 7500.0, "hyd_base": 2.5, "aqi_base": 50.0, "temp_base": 22.0, "spo2_base": 95.0,
-        "sensitivities": {"Steps": 1.35, "diet": 1.35, "aqi": 1.25, "Hydration": 1.20, "SysBP": 1.15, "spo2": 1.20},
-        "context_note": "High-altitude resting SpO2 equilibrium (~94–96%) with heightened metabolic sensitivity to glycemic load and urban air quality.",
+        "steps_base": 7500.0, "hyd_base": 2.5, "aqi_base": 50.0, "temp_base": 22.0,
+        "spo2_base": 95.0, "sugar_base": 100.0,
+        "sensitivities": {
+            "BloodSugar": 1.40, "MetabolicLoad": 1.35, "Steps": 1.30,
+            "diet": 1.30, "aqi": 1.25, "Hydration": 1.20, "spo2": 1.20,
+        },
+        "context_note": "High-altitude resting SpO2 equilibrium (~94–96%) with strong metabolic sensitivity to glycemic load, movement, and urban air quality.",
     },
     "East Asian (KoGES & Japan NDB)": {
         "cohort": "Korean Genome & Epidemiology Study (N > 210,000)",
+        "is_personal": False,
         "sys_base": 116.0, "dia_base": 75.0, "pulse_base": 67.0, "sleep_base": 7.2,
-        "steps_base": 8500.0, "hyd_base": 2.2, "aqi_base": 40.0, "temp_base": 22.0, "spo2_base": 98.0,
-        "sensitivities": {"SysBP": 1.35, "DiaBP": 1.30, "TotalSleep": 1.20, "Steps": 1.15, "sudden stress": 1.15},
-        "context_note": "Steep cerebrovascular slope per +10 mmHg rise in systolic BP; blood pressure stability and sleep recovery govern vascular protection.",
+        "steps_base": 8500.0, "hyd_base": 2.2, "aqi_base": 40.0, "temp_base": 22.0,
+        "spo2_base": 98.0, "sugar_base": 100.0,
+        "sensitivities": {
+            "SysBP": 1.35, "DiaBP": 1.30, "BloodSugar": 1.25, "MetabolicLoad": 1.20,
+            "TotalSleep": 1.20, "Steps": 1.15, "sudden stress": 1.15,
+        },
+        "context_note": "Steep cerebrovascular slope per +10 mmHg rise in systolic BP; blood pressure stability and restorative sleep govern vascular protection.",
     },
     "European / Temperate (UK Biobank)": {
         "cohort": "UK Biobank Prospective Cohort (N = 502,411)",
+        "is_personal": False,
         "sys_base": 122.0, "dia_base": 78.0, "pulse_base": 68.0, "sleep_base": 7.6,
-        "steps_base": 8500.0, "hyd_base": 2.2, "aqi_base": 35.0, "temp_base": 20.5, "spo2_base": 98.0,
-        "sensitivities": {"Steps": 1.25, "TotalSleep": 1.20, "aqi": 1.25, "SysBP": 1.15},
-        "context_note": "Accelerometry and air-quality dose-response curves highlight daily movement (< 6,000 steps) and sleep consistency.",
+        "steps_base": 8500.0, "hyd_base": 2.2, "aqi_base": 35.0, "temp_base": 20.5,
+        "spo2_base": 98.0, "sugar_base": 102.0,
+        "sensitivities": {
+            "Steps": 1.25, "TotalSleep": 1.20, "aqi": 1.25,
+            "SysBP": 1.15, "BloodSugar": 1.20, "MetabolicLoad": 1.15,
+        },
+        "context_note": "Accelerometry and metabolic curves highlight daily movement (< 6,000 steps), glycemic balance, and sleep consistency.",
     },
-    "Personal N-of-1 Longitudinal Equilibrium": {
-        "cohort": "Individual Self-Calibrated Reference (N = 1)",
+    "Personal N-of-1 Equilibrium (Respects Your Long-Term Normal)": {
+        "cohort": "Self-Calibrated Individual Baseline (N = 1 Longitudinal History)",
+        "is_personal": True,
         "sys_base": 118.0, "dia_base": 76.0, "pulse_base": 67.0, "sleep_base": 7.5,
-        "steps_base": 7500.0, "hyd_base": 2.4, "aqi_base": 45.0, "temp_base": 23.0, "spo2_base": 98.0,
+        "steps_base": 7500.0, "hyd_base": 2.4, "aqi_base": 45.0, "temp_base": 23.0,
+        "spo2_base": 98.0, "sugar_base": 100.0,
         "sensitivities": {},
-        "context_note": "Pure individual baseline weighting (1.0x across all 15 channels) calibrated strictly to personal history.",
+        "context_note": "Anchored strictly to YOUR personal multi-day median—so a steady, long-standing personal plateau is respected as your normal equilibrium.",
     },
 }
 
 VITAL_METADATA = {
     "SysBP": ("Systolic BP (mmHg)", "Prioritize calm rest, slow breathing, sodium moderation, and clinician BP review."),
     "DiaBP": ("Diastolic BP (mmHg)", "Focus on vascular relaxation, hydration balance, and evening stress reduction."),
+    "BloodSugar": ("Measured Blood Sugar (mg/dL)", "Compare against your personal baseline; a gentle 15-minute post-meal walk and balanced carbs ease glycemic load."),
+    "MetabolicLoad": ("Derived Metabolic & Glycemic Load (%)", "Computed from Steps, Diet, Sleep & Pulse (when glucose isn't measured): gentle post-meal walking and meal regularity ease metabolic strain."),
     "Pulse": ("Resting Pulse (bpm)", "Allow autonomic recovery, gentle pacing, and adequate hydration."),
-    "TotalSleep": ("Sleep Duration (hrs)", "Protect uninterrupted sleep hours to restore neuro-cardiovascular balance."),
+    "TotalSleep": ("Sleep Duration (hrs)", "Protect uninterrupted sleep hours to restore neuro-cardiovascular and glycemic balance."),
     "SleepQual": ("Sleep Quality (1–10)", "Minimize late evening stimulation and maintain a cool, quiet sleep environment."),
     "Energy": ("Vitality / Energy (1–10)", "Pace physical exertion and check sleep and nutritional recovery."),
     "Pain": ("Physical Pain Load (0–3)", "Reduce mechanical strain and discuss targeted comfort measures with your physician."),
@@ -116,28 +152,78 @@ VITAL_METADATA = {
 }
 
 # ---------------------------------------------------------------------------
-# Background Sifting Engine: Evaluates All 15 Channels -> Ranks Top 3
+# Derive Transparent Metabolic & Glycemic Load Series From Non-Invasive Vitals
 # ---------------------------------------------------------------------------
-def sift_all_vitals(row: pd.Series, profile: dict, age_factor: float) -> pd.DataFrame:
+def compute_metabolic_load_series(df: pd.DataFrame, steps_ref: float, sleep_ref: float, pulse_ref: float) -> pd.Series:
+    step_load = np.clip((steps_ref - df["Steps"]) / 4500.0, 0.0, 1.0) * 40.0
+    diet_load = np.clip((8.5 - df["diet"]) / 4.5, 0.0, 1.0) * 35.0
+    sleep_load = np.clip((sleep_ref - df["TotalSleep"]) / 2.8, 0.0, 1.0) * 15.0
+    pulse_load = np.clip((df["Pulse"] - pulse_ref) / 20.0, 0.0, 1.0) * 10.0
+    return np.round(np.clip(step_load + diet_load + sleep_load + pulse_load, 0.0, 100.0), 1)
+
+# ---------------------------------------------------------------------------
+# Background Sifting Engine: Evaluates All Active Channels -> Ranks Top 3
+# ---------------------------------------------------------------------------
+def sift_all_vitals(
+    df: pd.DataFrame,
+    profile: dict,
+    age_factor: float,
+    spot_sugar: float,
+    personal_sugar_norm: float,
+) -> pd.DataFrame:
+    row = df.iloc[-1]
     sens = profile["sensitivities"]
 
+    # If Personal N-of-1 mode is selected, calibrate baselines to the user's own historical median
+    if profile["is_personal"] and len(df) >= 5:
+        sys_b = float(df["SysBP"].median())
+        dia_b = float(df["DiaBP"].median())
+        pulse_b = float(df["Pulse"].median())
+        sleep_b = float(df["TotalSleep"].median())
+        steps_b = float(df["Steps"].median())
+        hyd_b = float(df["Hydration"].median())
+        aqi_b = float(df["aqi"].median())
+        temp_b = float(df["Temp"].median())
+        spo2_b = float(df["spo2"].median())
+        diet_b = float(df["diet"].median())
+    else:
+        sys_b, dia_b, pulse_b = profile["sys_base"], profile["dia_base"], profile["pulse_base"]
+        sleep_b, steps_b, hyd_b = profile["sleep_base"], profile["steps_base"], profile["hyd_base"]
+        aqi_b, temp_b, spo2_b = profile["aqi_base"], profile["temp_base"], profile["spo2_base"]
+        diet_b = 8.5
+
     raw_strain = {
-        "SysBP": max(0.0, (row["SysBP"] - profile["sys_base"]) / 24.0) * 100.0 * age_factor,
-        "DiaBP": max(0.0, (row["DiaBP"] - profile["dia_base"]) / 16.0) * 100.0 * age_factor,
-        "Pulse": max(0.0, (row["Pulse"] - profile["pulse_base"]) / 20.0) * 100.0,
-        "TotalSleep": max(0.0, (profile["sleep_base"] - row["TotalSleep"]) / 2.8) * 100.0,
+        "SysBP": max(0.0, (row["SysBP"] - sys_b) / 24.0) * 100.0 * age_factor,
+        "DiaBP": max(0.0, (row["DiaBP"] - dia_b) / 16.0) * 100.0 * age_factor,
+        "Pulse": max(0.0, (row["Pulse"] - pulse_b) / 20.0) * 100.0,
+        "TotalSleep": max(0.0, (sleep_b - row["TotalSleep"]) / 2.8) * 100.0,
         "SleepQual": max(0.0, (8.0 - row["SleepQual"]) / 5.0) * 100.0,
         "Energy": max(0.0, (8.0 - row["Energy"]) / 5.0) * 100.0,
         "Pain": (row["Pain"] / 3.0) * 100.0,
-        "Steps": max(0.0, (profile["steps_base"] - row["Steps"]) / 4500.0) * 100.0,
-        "Hydration": max(0.0, (profile["hyd_base"] - row["Hydration"]) / 1.1) * 100.0,
-        "Temp": (abs(row["Temp"] - profile["temp_base"]) / 9.0) * 100.0,
+        "Steps": max(0.0, (steps_b - row["Steps"]) / 4500.0) * 100.0,
+        "Hydration": max(0.0, (hyd_b - row["Hydration"]) / 1.1) * 100.0,
+        "Temp": (abs(row["Temp"] - temp_b) / 9.0) * 100.0,
         "humidity": max(0.0, (row["humidity"] - 65.0) / 25.0) * 100.0,
-        "aqi": max(0.0, (row["aqi"] - profile["aqi_base"]) / 115.0) * 100.0,
-        "diet": max(0.0, (8.5 - row["diet"]) / 4.5) * 100.0,
-        "spo2": max(0.0, (profile["spo2_base"] - row["spo2"]) / 4.0) * 100.0,
+        "aqi": max(0.0, (row["aqi"] - aqi_b) / 115.0) * 100.0,
+        "diet": max(0.0, (diet_b - row["diet"]) / 4.5) * 100.0,
+        "spo2": max(0.0, (spo2_b - row["spo2"]) / 4.0) * 100.0,
         "sudden stress": (row["sudden stress"] / 2.0) * 100.0,
+        "MetabolicLoad": float(row["MetabolicLoad"]),
     }
+
+    current_vals = {col: row[col] for col in raw_strain}
+
+    # Include Measured Blood Sugar only if present in CSV or entered in sidebar
+    sugar_val = None
+    if "BloodSugar" in row.index and pd.notna(row["BloodSugar"]) and float(row["BloodSugar"]) > 0:
+        sugar_val = float(row["BloodSugar"])
+    elif spot_sugar > 0:
+        sugar_val = float(spot_sugar)
+
+    if sugar_val is not None:
+        sugar_ref = float(personal_sugar_norm) if personal_sugar_norm > 0 else profile["sugar_base"]
+        raw_strain["BloodSugar"] = max(0.0, (sugar_val - sugar_ref) / 65.0) * 100.0
+        current_vals["BloodSugar"] = sugar_val
 
     records = []
     for col, val in raw_strain.items():
@@ -147,7 +233,7 @@ def sift_all_vitals(row: pd.Series, profile: dict, age_factor: float) -> pd.Data
         records.append({
             "Channel": col,
             "Parameter": label,
-            "Current": row[col],
+            "Current": current_vals[col],
             "Strain_Pct": round(weighted, 1),
             "Advice": advice,
         })
@@ -158,11 +244,11 @@ def sift_all_vitals(row: pd.Series, profile: dict, age_factor: float) -> pd.Data
     return ranked
 
 # ---------------------------------------------------------------------------
-# Sidebar — 3 Clean Controls
+# Sidebar — Clean, Inclusive Controls
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.header("🌍 Unity & Diversity Controls")
-    selected_region = st.selectbox("1. Region & Ancestral Heritage", list(DIVERSITY_PROFILES.keys()), index=0)
+    selected_region = st.selectbox("1. Population Cohort or Personal N-of-1", list(DIVERSITY_PROFILES.keys()), index=0)
     age_bracket = st.selectbox(
         "2. Age Group",
         ["Adult (30–59 yrs)", "Senior (60–74 yrs)", "Elder Longevity (75+ yrs)"],
@@ -171,72 +257,9 @@ with st.sidebar:
     age_mult = {"Adult (30–59 yrs)": 1.00, "Senior (60–74 yrs)": 1.06, "Elder Longevity (75+ yrs)": 1.10}[age_bracket]
     uploaded_file = st.file_uploader("3. Upload Your Vitals CSV (Optional)", type=["csv"])
 
-profile = DIVERSITY_PROFILES[selected_region]
-df = pd.read_csv(uploaded_file) if uploaded_file is not None else pd.read_csv(StringIO(SAMPLE_CSV))
-source_label = uploaded_file.name if uploaded_file is not None else "Built-In 30-Day Reference"
-
-missing = [c for c in EXPECTED_COLUMNS if c not in df.columns]
-if missing:
-    st.error(f"Missing columns in CSV: {missing}")
-    st.stop()
-
-latest_row = df.iloc[-1]
-ranked_vitals = sift_all_vitals(latest_row, profile, age_mult)
-top3 = ranked_vitals.head(3)
-top1 = top3.iloc[0]
-
-# ---------------------------------------------------------------------------
-# 1. Watchtower Status Banner — The Single Governing Bottleneck
-# ---------------------------------------------------------------------------
-if top1["Strain_Pct"] >= 75.0:
-    st.error(
-        f"🔴 **RED WATCHTOWER ALERT — Governing Constraint: {top1['Parameter']} ({top1['Strain_Pct']}% Strain)**\n\n"
-        f"**Clinical & Patient Action:** {top1['Advice']}"
-    )
-elif top1["Strain_Pct"] >= 45.0:
-    st.warning(
-        f"🟡 **AMBER WATCHTOWER ADVISORY — Governing Constraint: {top1['Parameter']} ({top1['Strain_Pct']}% Strain)**\n\n"
-        f"**Clinical & Patient Action:** {top1['Advice']}"
-    )
-else:
-    st.success(
-        f"🟢 **GREEN EQUILIBRIUM — All 16 Channels Stable (Peak Strain: {top1['Strain_Pct']}%)**\n\n"
-        f"**Clinical & Patient Action:** No single vital is creating a bottleneck today."
-    )
-
-# ---------------------------------------------------------------------------
-# 2. The "Vital Few" Sifted From All 16 Channels (Top 3 Governing Parameters)
-# ---------------------------------------------------------------------------
-st.subheader(f"🎯 Sifted Result: Top 3 Fundamental Vitals Governing Today (Day {int(latest_row['Day'])})")
-st.caption(f"Cohort Calibration: **{profile['cohort']}** — {profile['context_note']}")
-
-cols = st.columns(3)
-for i in range(3):
-    item = top3.iloc[i]
-    ch = item["Channel"]
-    avg_7 = df[ch].tail(7).mean()
-    val_str = f"{item['Current']:.1f}" if ch in ["TotalSleep", "Hydration", "Temp"] else f"{int(round(item['Current']))}"
-    cols[i].metric(
-        f"#{i+1} Constraint: {item['Parameter']}",
-        val_str,
-        f"{item['Strain_Pct']}% Strain | 7-Day Avg: {avg_7:.1f}",
-    )
-
-# ---------------------------------------------------------------------------
-# 3. Clean Trajectory of Only Those 3 Governing Vitals
-# ---------------------------------------------------------------------------
-st.subheader(f"📈 Trajectory of the Top 3 Governing Parameters ({source_label} • {len(df)} Days)")
-top3_cols = top3["Channel"].tolist()
-norm_df = (df.set_index("Day")[top3_cols] / df[top3_cols].mean()) * 100.0
-norm_df.columns = [f"{VITAL_METADATA[c][0]} (% of Mean)" for c in top3_cols]
-st.line_chart(norm_df)
-
-# ---------------------------------------------------------------------------
-# 4. Optional Drill-Down (Tucked Away to Keep Main Screen Clutter-Free)
-# ---------------------------------------------------------------------------
-with st.expander("🔍 Drill Down: View All 15 Sifted Channels (Ranked Highest to Lowest Strain)"):
-    st.dataframe(
-        ranked_vitals[["Parameter", "Current", "Strain_Pct", "Share_Pct", "Advice"]],
-        use_container_width=True,
-        hide_index=True,
-    )
+    with st.expander("🩸 Optional: Blood Sugar & Personal Normal"):
+        spot_sugar = st.number_input("Today's Blood Sugar (mg/dL — 0 = Not Measured)", 0, 500, 0, 5)
+        personal_sugar_norm = st.number_input(
+            "Your Long-Term Personal Normal Sugar (mg/dL — 0 = Use Cohort)",
+            0, 300, 0, 5,
+            help="If your blood sugar sits steadily at a higher level for years
