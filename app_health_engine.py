@@ -256,10 +256,79 @@ with st.sidebar:
     )
     age_mult = {"Adult (30–59 yrs)": 1.00, "Senior (60–74 yrs)": 1.06, "Elder Longevity (75+ yrs)": 1.10}[age_bracket]
     uploaded_file = st.file_uploader("3. Upload Your Vitals CSV (Optional)", type=["csv"])
-with st.expander("🩸 Optional: Blood Sugar & Personal Normal"):
+
+    with st.expander("🩸 Optional: Blood Sugar & Personal Normal"):
         spot_sugar = st.number_input("Today's Blood Sugar (mg/dL — 0 = Not Measured)", 0, 500, 0, 5)
         personal_sugar_norm = st.number_input("Your Long-Term Personal Normal Sugar (mg/dL — 0 = Use Cohort)", 0, 300, 0, 5)
 
 profile = DIVERSITY_PROFILES[selected_region]
 df = pd.read_csv(uploaded_file) if uploaded_file is not None else pd.read_csv(StringIO(SAMPLE_CSV))
-    
+source_label = uploaded_file.name if uploaded_file is not None else "Built-In 30-Day Reference"
+
+missing = [c for c in EXPECTED_COLUMNS if c not in df.columns]
+if missing:
+    st.error(f"Missing columns in CSV: {missing}")
+    st.stop()
+
+df["MetabolicLoad"] = compute_metabolic_load_series(
+    df, profile["steps_base"], profile["sleep_base"], profile["pulse_base"]
+)
+
+latest_row = df.iloc[-1]
+ranked_vitals = sift_all_vitals(df, profile, age_mult, spot_sugar, personal_sugar_norm)
+top3 = ranked_vitals.head(3)
+top1 = top3.iloc[0]
+
+if top1["Strain_Pct"] >= 75.0:
+    st.error(
+        f"🔴 **RED WATCHTOWER ALERT — Governing Constraint: {top1['Parameter']} ({top1['Strain_Pct']}% Strain)**\n\n"
+        f"**Clinical & Patient Action:** {top1['Advice']}"
+    )
+elif top1["Strain_Pct"] >= 45.0:
+    st.warning(
+        f"🟡 **AMBER WATCHTOWER ADVISORY — Governing Constraint: {top1['Parameter']} ({top1['Strain_Pct']}% Strain)**\n\n"
+        f"**Clinical & Patient Action:** {top1['Advice']}"
+    )
+else:
+    st.success(
+        f"🟢 **GREEN EQUILIBRIUM — All Channels Stable (Peak Strain: {top1['Strain_Pct']}%)**\n\n"
+        f"**Clinical & Patient Action:** No single vital is creating a bottleneck today."
+    )
+
+st.subheader(f"🎯 Sifted Result: Top 3 Fundamental Vitals Governing Today (Day {int(latest_row['Day'])})")
+st.caption(f"Calibration: **{profile['cohort']}** — {profile['context_note']}")
+
+cols = st.columns(3)
+for i in range(3):
+    item = top3.iloc[i]
+    ch = item["Channel"]
+    val_str = (
+        f"{item['Current']:.1f}"
+        if ch in ["TotalSleep", "Hydration", "Temp", "MetabolicLoad"]
+        else f"{int(round(item['Current']))}"
+    )
+    if ch in df.columns:
+        avg_7 = df[ch].tail(7).mean()
+        delta_text = f"{item['Strain_Pct']}% Strain | 7-Day Avg: {avg_7:.1f}"
+    else:
+        delta_text = f"{item['Strain_Pct']}% Strain | Spot Reading"
+    cols[i].metric(
+        f"#{i+1} Constraint: {item['Parameter']}",
+        val_str,
+        delta_text,
+    )
+
+st.subheader(f"📈 Trajectory of Governing Time-Series Parameters ({source_label} • {len(df)} Days)")
+plot_cols = [c for c in top3["Channel"].tolist() if c in df.columns]
+if plot_cols:
+    means = df[plot_cols].mean().replace(0, 1.0)
+    norm_df = (df.set_index("Day")[plot_cols] / means) * 100.0
+    norm_df.columns = [f"{VITAL_METADATA[c][0]} (% of Mean)" for c in plot_cols]
+    st.line_chart(norm_df)
+
+with st.expander(f"🔍 Drill Down: View All {len(ranked_vitals)} Sifted Channels (Ranked Highest to Lowest Strain)"):
+    st.dataframe(
+        ranked_vitals[["Parameter", "Current", "Strain_Pct", "Share_Pct", "Advice"]],
+        use_container_width=True,
+        hide_index=True,
+    )
