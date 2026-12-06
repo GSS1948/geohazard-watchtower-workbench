@@ -256,13 +256,10 @@ with st.sidebar:
     )
     age_mult = {"Adult (30–59 yrs)": 1.00, "Senior (60–74 yrs)": 1.06, "Elder Longevity (75+ yrs)": 1.10}[age_bracket]
     uploaded_file = st.file_uploader("3. Upload Your Vitals CSV (Optional)", type=["csv"])
-
-    with st.expander("🩸 Optional: Blood Sugar & Personal Normal"):
+with st.expander("🩸 Optional: Blood Sugar & Personal Normal"):
         spot_sugar = st.number_input("Today's Blood Sugar (mg/dL — 0 = Not Measured)", 0, 500, 0, 5)
-        personal_sugar_norm = st.number_input(
-            "Your Long-Term Personal Normal Sugar (mg/dL — 0 = Use Cohort)",
-            0, 300, 0, 5,
-            personal_sugar_norm = st.number_input(
-         "Your Long-Term Personal Normal Sugar (mg/dL — 0 = Use Cohort)",
-         0, 300, 0, 5,
-     )
+        personal_sugar_norm = st.number_input("Your Long-Term Personal Normal Sugar (mg/dL — 0 = Use Cohort)", 0, 300, 0, 5)
+
+profile = DIVERSITY_PROFILES[selected_region]
+df = pd.read_csv(uploaded_file) if uploaded_file is not None else pd.read_csv(StringIO(SAMPLE_CSV))
+    
