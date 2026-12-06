@@ -1,285 +1,537 @@
-import streamlit as st
-import pandas as pd
+import gc
+from io import StringIO
 import numpy as np
-import altair as alt
+import pandas as pd
+import streamlit as st
 
-# --- Page Configuration ---
+try:
+    import torch
+    import torch.nn as nn
+    TORCH_AVAILABLE = True
+except ImportError:
+    TORCH_AVAILABLE = False
+
+# ---------------------------------------------------------------------------
+# Page Configuration
+# ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Multi-Domain Health Risk Engine: Clinical & Longevity Command",
-    page_icon="🛡️",
+    page_title="Multi-Domain Health Risk Engine | Clinical & Longevity Command",
+    page_icon="🫀",
     layout="wide",
-    initial_sidebar_state="expanded"
 )
 
-# --- 1. Epidemiological & Regional Vulnerability Phenotype Profiles ---
+st.title("🫀 Multi-Domain Health Risk Engine: Clinical & Longevity Command")
+st.caption(
+    "Universal Physiological Coupling + Regional Epidemiological Priors | "
+    "16-Channel N-of-1 Longitudinal & Single-Visit Clinical Telemetry Engine"
+)
+
+# ---------------------------------------------------------------------------
+# Standardized 16-Column Schema & Built-In Sample Dataset
+# ---------------------------------------------------------------------------
+EXPECTED_COLUMNS = [
+    "Day", "SysBP", "DiaBP", "Pulse", "TotalSleep", "SleepQual",
+    "Energy", "Pain", "Steps", "Hydration", "Temp", "humidity",
+    "aqi", "diet", "spo2", "sudden stress"
+]
+
+SAMPLE_CSV = """Day,SysBP,DiaBP,Pulse,TotalSleep,SleepQual,Energy,Pain,Steps,Hydration,Temp,humidity,aqi,diet,spo2,sudden stress
+1,120,76,66,7.5,8,8,0,7200,2.4,23.1,55,62,8,98,0
+2,122,77,68,7.2,7,7,1,6800,2.2,23.5,58,68,8,98,0
+3,119,75,65,7.8,9,9,0,8100,2.5,22.8,52,58,9,99,0
+4,121,78,67,7.0,7,8,0,7400,2.3,23.8,60,72,8,98,0
+5,123,79,69,6.8,6,7,1,6500,2.1,24.2,62,85,7,97,0
+6,120,76,66,7.4,8,8,0,7600,2.4,23.0,54,60,9,98,0
+7,118,74,64,7.6,8,9,0,8300,2.6,22.5,50,55,9,99,0
+8,122,77,68,7.1,7,7,0,7000,2.2,23.6,59,70,8,98,0
+9,124,80,70,6.9,6,7,1,6400,2.0,24.5,65,92,7,97,0
+10,121,77,67,7.3,8,8,0,7500,2.3,23.2,56,65,8,98,0
+11,119,75,65,7.5,8,9,0,7900,2.4,22.9,53,58,9,99,0
+12,122,78,68,7.0,7,7,0,7100,2.2,23.7,60,74,8,98,0
+13,120,76,66,7.2,8,8,0,7300,2.3,23.4,57,63,8,98,0
+14,123,79,69,6.7,6,6,1,6200,2.0,24.8,68,98,7,97,1
+15,121,77,67,7.4,8,8,0,7600,2.4,23.1,55,61,9,98,0
+16,118,74,64,7.7,9,9,0,8400,2.5,22.4,49,52,9,99,0
+17,122,77,68,7.1,7,7,0,6900,2.2,23.6,58,70,8,98,0
+18,120,76,66,7.3,8,8,0,7400,2.3,23.3,56,64,8,98,0
+19,124,80,70,6.8,6,7,1,6300,2.1,24.3,64,88,7,97,0
+20,121,77,67,7.2,8,8,0,7500,2.3,23.5,57,66,8,98,0
+21,119,75,65,7.6,8,9,0,8000,2.5,22.8,52,57,9,99,0
+22,122,78,68,7.0,7,7,0,7000,2.2,23.8,61,75,8,98,0
+23,120,76,66,7.3,8,8,0,7200,2.3,23.4,56,62,8,98,0
+24,123,79,69,6.9,7,7,0,6600,2.1,24.0,62,80,8,98,0
+25,121,77,67,7.4,8,8,0,7700,2.4,23.0,54,59,9,98,0
+26,118,74,64,7.7,9,9,0,8200,2.5,22.6,50,54,9,99,0
+27,122,77,68,7.1,7,7,0,7100,2.2,23.6,58,71,8,98,0
+28,140,88,78,5.8,5,5,2,4800,1.8,26.2,72,142,6,96,2
+29,144,90,81,5.4,4,4,2,4200,1.7,26.8,75,158,6,95,2
+30,138,86,76,6.2,6,6,1,5500,1.9,25.5,68,125,7,97,1"""
+
+# ---------------------------------------------------------------------------
+# Vulnerability & Regional Phenotypes (Uniform N-of-1 + 5 Global Cohorts)
+# ---------------------------------------------------------------------------
 PHENOTYPE_PROFILES = {
     "Unadjusted N-of-1 Personal Baseline": {
-        "desc": "Pure statistical deviation against the individual's own historical baseline (1.0x uniform weighting).",
-        "weights": {"cardio": 1.0, "metabolic": 1.0, "respiratory": 1.0, "recovery": 1.0, "musculoskeletal": 1.0, "autonomic": 1.0, "hydration": 1.0},
-        "primary_flags": ["SysBP", "TotalSleep", "Pain"]
+        "sys_base": 118.0, "sys_span": 26.0, "sleep_target": 7.8,
+        "steps_target": 7500.0, "hydration_target": 2.4, "aqi_base": 45.0,
+        "temp_opt": 23.0, "spo2_base": 98.0,
+        "weights": {
+            "Cardiovascular & Hemodynamic": 1.00,
+            "Metabolic & Glycemic Load": 1.00,
+            "Sleep & Recovery Deficit": 1.00,
+            "Cardiopulmonary & Environmental": 1.00,
+            "Autonomic & Stress Spike": 1.00,
+            "Hydration & Renal Balance": 1.00,
+            "Musculoskeletal & Pain Load": 1.00,
+        },
+        "priority_flags": ["SysBP", "TotalSleep", "Pain"],
+        "clinical_note": "1.0x uniform weighting referenced strictly against the patient's own longitudinal equilibrium.",
     },
-    "Urban Metabolic & Glycemic Corridor Profile": {
-        "desc": "Amplifies glycemic/dietary load, sedentary step deficits, and urban metabolic-vascular coupling.",
-        "weights": {"cardio": 1.20, "metabolic": 1.45, "respiratory": 1.05, "recovery": 1.15, "musculoskeletal": 1.05, "autonomic": 1.15, "hydration": 1.20},
-        "primary_flags": ["diet", "Steps", "SysBP", "Glucose"]
+    "Latin American / Mexican (ENSANUT & High-Altitude Cohort)": {
+        "sys_base": 117.0, "sys_span": 24.0, "sleep_target": 7.5,
+        "steps_target": 7500.0, "hydration_target": 2.5, "aqi_base": 50.0,
+        "temp_opt": 22.0, "spo2_base": 95.0,
+        "weights": {
+            "Cardiovascular & Hemodynamic": 1.15,
+            "Metabolic & Glycemic Load": 1.35,
+            "Sleep & Recovery Deficit": 1.05,
+            "Cardiopulmonary & Environmental": 1.25,
+            "Autonomic & Stress Spike": 1.10,
+            "Hydration & Renal Balance": 1.20,
+            "Musculoskeletal & Pain Load": 1.00,
+        },
+        "priority_flags": ["Steps", "diet", "SysBP", "aqi"],
+        "clinical_note": (
+            "Calibrated to ENSANUT & Mexico City Prospective Study priors: heightened sensitivity to early "
+            "insulin resistance/glycemic load, urban PM2.5/ozone exposure, and high-altitude SpO2 (~94-96% norm)."
+        ),
     },
-    "High-Altitude & Environmental Stress Profile": {
-        "desc": "Heightens sensitivity to particulate/AQI spikes, SpO2 atmospheric shifts, and barometric/thermal load.",
-        "weights": {"cardio": 1.35, "metabolic": 1.00, "respiratory": 1.50, "recovery": 1.10, "musculoskeletal": 1.00, "autonomic": 1.20, "hydration": 1.30},
-        "primary_flags": ["aqi", "spo2", "SysBP", "Temp"]
+    "South Asian (ICMR / LASI Urban & Senior Cohort)": {
+        "sys_base": 115.0, "sys_span": 23.0, "sleep_target": 7.5,
+        "steps_target": 7000.0, "hydration_target": 2.6, "aqi_base": 55.0,
+        "temp_opt": 25.0, "spo2_base": 98.0,
+        "weights": {
+            "Cardiovascular & Hemodynamic": 1.30,
+            "Metabolic & Glycemic Load": 1.35,
+            "Sleep & Recovery Deficit": 1.10,
+            "Cardiopulmonary & Environmental": 1.25,
+            "Autonomic & Stress Spike": 1.15,
+            "Hydration & Renal Balance": 1.15,
+            "Musculoskeletal & Pain Load": 1.00,
+        },
+        "priority_flags": ["SysBP", "Steps", "aqi", "diet"],
+        "clinical_note": (
+            "Calibrated to ICMR/LASI priors: tighter systolic threshold for South Asian microvascular risk, "
+            "early cardiometabolic sensitivity, and heightened PM2.5 inflammatory response."
+        ),
     },
-    "Adiposity & Sedentary Load Profile": {
-        "desc": "Weights low daily step volume, dietary inflammatory load, sleep fragmentation, and joint/lumbar strain.",
-        "weights": {"cardio": 1.25, "metabolic": 1.35, "respiratory": 1.15, "recovery": 1.20, "musculoskeletal": 1.35, "autonomic": 1.10, "hydration": 1.15},
-        "primary_flags": ["Steps", "diet", "Pain", "SleepQual"]
+    "East Asian (Japan / South Korea Longevity Cohort)": {
+        "sys_base": 116.0, "sys_span": 22.0, "sleep_target": 7.2,
+        "steps_target": 8500.0, "hydration_target": 2.2, "aqi_base": 40.0,
+        "temp_opt": 22.0, "spo2_base": 98.0,
+        "weights": {
+            "Cardiovascular & Hemodynamic": 1.30,
+            "Metabolic & Glycemic Load": 1.10,
+            "Sleep & Recovery Deficit": 1.15,
+            "Cardiopulmonary & Environmental": 1.10,
+            "Autonomic & Stress Spike": 1.15,
+            "Hydration & Renal Balance": 1.15,
+            "Musculoskeletal & Pain Load": 1.05,
+        },
+        "priority_flags": ["SysBP", "DiaBP", "Steps", "SleepQual"],
+        "clinical_note": (
+            "Calibrated to East Asian cerebrovascular/stroke-prevention benchmarks: strict systolic/sodium "
+            "pressure ceiling paired with high daily ambulatory step targets."
+        ),
     },
-    "Active Longevity & Neuro-Musculoskeletal Profile": {
-        "desc": "Prioritizes sleep architecture (nocturia/fragmentation), lumbar pain coupling, orthostatic/pulse stability, and recovery.",
-        "weights": {"cardio": 1.20, "metabolic": 1.10, "respiratory": 1.15, "recovery": 1.35, "musculoskeletal": 1.40, "autonomic": 1.25, "hydration": 1.20},
-        "primary_flags": ["Pain", "SleepQual", "TotalSleep", "Pulse"]
-    }
+    "UK Biobank (Accelerometry & Pollution Cohort)": {
+        "sys_base": 122.0, "sys_span": 26.0, "sleep_target": 7.6,
+        "steps_target": 8500.0, "hydration_target": 2.2, "aqi_base": 35.0,
+        "temp_opt": 20.5, "spo2_base": 98.0,
+        "weights": {
+            "Cardiovascular & Hemodynamic": 1.15,
+            "Metabolic & Glycemic Load": 1.15,
+            "Sleep & Recovery Deficit": 1.20,
+            "Cardiopulmonary & Environmental": 1.25,
+            "Autonomic & Stress Spike": 1.10,
+            "Hydration & Renal Balance": 1.00,
+            "Musculoskeletal & Pain Load": 1.10,
+        },
+        "priority_flags": ["Steps", "TotalSleep", "aqi", "SysBP"],
+        "clinical_note": (
+            "Calibrated to UK Biobank accelerometry & air-quality hazard curves: steep mortality slope "
+            "below 6,000 steps/day or ambient AQI > 75."
+        ),
+    },
+    "US NHANES (Older Adult Cardiometabolic Benchmark)": {
+        "sys_base": 120.0, "sys_span": 25.0, "sleep_target": 7.5,
+        "steps_target": 8000.0, "hydration_target": 2.4, "aqi_base": 35.0,
+        "temp_opt": 22.0, "spo2_base": 97.5,
+        "weights": {
+            "Cardiovascular & Hemodynamic": 1.20,
+            "Metabolic & Glycemic Load": 1.25,
+            "Sleep & Recovery Deficit": 1.15,
+            "Cardiopulmonary & Environmental": 1.10,
+            "Autonomic & Stress Spike": 1.15,
+            "Hydration & Renal Balance": 1.10,
+            "Musculoskeletal & Pain Load": 1.15,
+        },
+        "priority_flags": ["SysBP", "Steps", "diet", "Pain"],
+        "clinical_note": (
+            "Calibrated to CDC/NHANES older-adult cardiometabolic thresholds balancing blood pressure, "
+            "sedentary load, and musculoskeletal mobility."
+        ),
+    },
 }
 
-# --- 2. Baseline Data Loader (16-Column Schema + Optional Labs) ---
-@st.cache_data
-def load_default_telemetry():
-    np.random.seed(42)
-    days = pd.date_range(end=pd.Timestamp.today(), periods=210, freq="D")
-    data = {
-        "Day": days,
-        "SysBP": np.random.normal(124, 7, 210),
-        "DiaBP": np.random.normal(79, 5, 210),
-        "Pulse": np.random.normal(70, 5, 210),
-        "TotalSleep": np.random.normal(6.7, 0.85, 210),
-        "SleepQual": np.random.choice([2.0, 3.0, 4.0, 5.0], size=210, p=[0.22, 0.33, 0.35, 0.10]),
-        "Energy": np.random.normal(6.8, 1.3, 210),
-        "Pain": np.random.choice([0, 1, 2, 3], size=210, p=[0.45, 0.30, 0.18, 0.07]),
-        "Steps": np.random.normal(6200, 1400, 210),
-        "Hydration": np.random.normal(2.3, 0.45, 210),
-        "Temp": np.random.normal(30.2, 1.6, 210),
-        "humidity": np.random.normal(66.0, 10.0, 210),
-        "aqi": np.random.normal(115, 28, 210),
-        "diet": np.random.choice([1, 2, 3], size=210, p=[0.65, 0.25, 0.10]),
-        "spo2": np.random.normal(97.3, 0.9, 210),
-        "sudden stress": np.random.choice([0, 1], size=210, p=[0.88, 0.12]),
-    }
-    return pd.DataFrame(data)
+# ---------------------------------------------------------------------------
+# 7-Subsystem Theory of Constraints (TOC) Bottleneck Engine
+# ---------------------------------------------------------------------------
+def compute_toc_subsystems(row: pd.Series, profile: dict) -> dict:
+    w = profile["weights"]
 
-# --- 3. Left Sidebar: Clinical & Regional Phenotype Controls ---
+    raw_scores = {
+        "Cardiovascular & Hemodynamic": (
+            ((row["SysBP"] - profile["sys_base"]) / profile["sys_span"]) * 70.0
+            + max(0.0, (row["DiaBP"] - 76.0) / 16.0) * 20.0
+            + max(0.0, (row["Pulse"] - 68.0) / 18.0) * 10.0
+        ),
+        "Metabolic & Glycemic Load": (
+            max(0.0, (profile["steps_target"] - row["Steps"]) / 4500.0) * 55.0
+            + max(0.0, (8.5 - row["diet"]) / 4.5) * 45.0
+        ),
+        "Sleep & Recovery Deficit": (
+            max(0.0, (profile["sleep_target"] - row["TotalSleep"]) / 2.8) * 60.0
+            + max(0.0, (8.0 - row["SleepQual"]) / 5.0) * 40.0
+        ),
+        "Cardiopulmonary & Environmental": (
+            max(0.0, (row["aqi"] - profile["aqi_base"]) / 115.0) * 55.0
+            + max(0.0, (profile["spo2_base"] - row["spo2"]) / 4.0) * 30.0
+            + (abs(row["Temp"] - profile["temp_opt"]) / 9.0) * 15.0
+        ),
+        "Autonomic & Stress Spike": (
+            (row["sudden stress"] / 2.0) * 65.0
+            + max(0.0, (row["Pulse"] - 70.0) / 20.0) * 35.0
+        ),
+        "Hydration & Renal Balance": (
+            max(0.0, (profile["hydration_target"] - row["Hydration"]) / 1.1) * 75.0
+            + max(0.0, (row["humidity"] - 65.0) / 25.0) * 25.0
+        ),
+        "Musculoskeletal & Pain Load": (
+            (row["Pain"] / 3.0) * 70.0
+            + max(0.0, (8.0 - row["Energy"]) / 5.0) * 30.0
+        ),
+    }
+
+    weighted_subsystems = {
+        k: round(float(np.clip(v * w[k], 0.0, 100.0)), 1)
+        for k, v in raw_scores.items()
+    }
+    governing = max(weighted_subsystems, key=weighted_subsystems.get)
+    return {
+        "governing_bottleneck": governing,
+        "peak_strain_pct": weighted_subsystems[governing],
+        "subsystems": weighted_subsystems,
+    }
+
+# ---------------------------------------------------------------------------
+# PyTorch Baseline-Anchored Autoencoder & Recursive LSTM
+# ---------------------------------------------------------------------------
+if TORCH_AVAILABLE:
+    class VitalsAutoencoder(nn.Module):
+        def __init__(self, input_dim: int = 15):
+            super().__init__()
+            self.encoder = nn.Sequential(
+                nn.Linear(input_dim, 10), nn.GELU(),
+                nn.Linear(10, 4), nn.GELU()
+            )
+            self.decoder = nn.Sequential(
+                nn.Linear(4, 10), nn.GELU(),
+                nn.Linear(10, input_dim)
+            )
+
+        def forward(self, x):
+            return self.decoder(self.encoder(x))
+
+    class RecursiveVitalsLSTM(nn.Module):
+        def __init__(self, input_dim: int = 15, hidden_dim: int = 32):
+            super().__init__()
+            self.lstm = nn.LSTM(input_size=input_dim, hidden_size=hidden_dim, batch_first=True)
+            self.head = nn.Linear(hidden_dim, input_dim)
+
+        def forward(self, seq):
+            out, _ = self.lstm(seq)
+            return self.head(out[:, -1, :])
+
+
+@st.cache_data(show_spinner=False)
+def run_neural_engines(df_values: np.ndarray, feature_cols: list, horizon: int = 5):
+    if not TORCH_AVAILABLE or len(df_values) < 10:
+        return np.zeros(len(df_values)), ["N/A"] * len(df_values), None
+
+    torch.manual_seed(42)
+    train_cut = max(14, int(len(df_values) * 0.8))
+    train_cut = min(train_cut, len(df_values))
+
+    base_means = df_values[:train_cut].mean(axis=0, keepdims=True)
+    base_stds = np.where(
+        df_values[:train_cut].std(axis=0, keepdims=True) < 1e-6,
+        1.0,
+        df_values[:train_cut].std(axis=0, keepdims=True),
+    )
+
+    norm_all = (df_values - base_means) / base_stds
+    x_all = torch.tensor(norm_all, dtype=torch.float32)
+    x_base = x_all[:train_cut]
+
+    ae = VitalsAutoencoder(input_dim=x_all.shape[1])
+    opt = torch.optim.Adam(ae.parameters(), lr=0.015, weight_decay=1e-4)
+    loss_fn = nn.MSELoss()
+
+    for _ in range(200):
+        opt.zero_grad()
+        loss = loss_fn(ae(x_base), x_base)
+        loss.backward()
+        opt.step()
+
+    with torch.no_grad():
+        recon_all = ae(x_all).numpy()
+        sq_err = (norm_all - recon_all) ** 2
+        mse_all = np.mean(sq_err, axis=1)
+        base_mse_mean = mse_all[:train_cut].mean()
+        base_mse_std = max(mse_all[:train_cut].std(), 1e-4)
+        z_scores = (mse_all - base_mse_mean) / base_mse_std
+        top_drivers = [feature_cols[int(np.argmax(row_err))] for row_err in sq_err]
+
+    seq_len = min(7, len(norm_all) - 2)
+    X_seq, Y_seq = [], []
+    for i in range(len(norm_all) - seq_len):
+        X_seq.append(norm_all[i:i + seq_len])
+        Y_seq.append(norm_all[i + seq_len])
+
+    lstm = RecursiveVitalsLSTM(input_dim=x_all.shape[1], hidden_dim=32)
+    lstm_opt = torch.optim.Adam(lstm.parameters(), lr=0.012, weight_decay=1e-4)
+    X_t = torch.tensor(np.array(X_seq), dtype=torch.float32)
+    Y_t = torch.tensor(np.array(Y_seq), dtype=torch.float32)
+
+    for _ in range(160):
+        lstm_opt.zero_grad()
+        loss = loss_fn(lstm(X_t), Y_t)
+        loss.backward()
+        lstm_opt.step()
+
+    window = x_all[-seq_len:].unsqueeze(0).clone()
+    preds_norm = []
+    with torch.no_grad():
+        for _ in range(horizon):
+            nxt = lstm(window)
+            preds_norm.append(nxt.squeeze(0).numpy())
+            window = torch.cat([window[:, 1:, :], nxt.unsqueeze(1)], dim=1)
+
+    preds = (np.array(preds_norm) * base_stds) + base_means
+
+    del ae, lstm, x_all, x_base, X_t, Y_t, window
+    gc.collect()
+
+    return np.round(z_scores, 2), top_drivers, preds
+
+# ---------------------------------------------------------------------------
+# Sidebar Controls: Phenotype Selector, Intake Mode & CSV Upload
+# ---------------------------------------------------------------------------
 with st.sidebar:
-    st.header("⚙️ Regional & Clinical Controls")
-    
-    selected_profile = st.selectbox(
+    st.header("🌐 Clinical & Cohort Controls")
+    selected_phenotype = st.selectbox(
         "Vulnerability & Regional Phenotype",
         list(PHENOTYPE_PROFILES.keys()),
-        index=0
+        index=0,
     )
-    profile_cfg = PHENOTYPE_PROFILES[selected_profile]
-    st.caption(profile_cfg["desc"])
-    
-    st.divider()
-    uploaded_file = st.file_uploader(
-        "Upload Telemetry / Clinical CSV",
-        type=["csv"],
-        help="Supports your 16-column schema plus optional Glucose/BMI."
-    )
-    
-    lookback_days = st.slider("Analysis Lookback Window (Days)", min_value=14, max_value=120, value=30, step=1)
-    sigma_threshold = st.slider("Multivariate Anomaly Threshold (Sigma)", min_value=1.2, max_value=3.5, value=2.0, step=0.1)
-    
-    st.divider()
-    st.markdown("**Active Phenotype Priority Flags:**")
-    st.code(", ".join(profile_cfg["primary_flags"]))
+    active_profile = PHENOTYPE_PROFILES[selected_phenotype]
 
+    st.info(
+        f"**Active Phenotype Priority Flags:**\n"
+        f"{', '.join(active_profile['priority_flags'])}"
+    )
+
+    intake_mode = st.radio(
+        "Evaluation Mode",
+        ["Longitudinal CSV Telemetry", "Single-Visit Clinic Intake (Spot Vitals)"],
+        index=0,
+    )
+
+    uploaded_file = None
+    if intake_mode == "Longitudinal CSV Telemetry":
+        uploaded_file = st.file_uploader("Upload Telemetry / Clinical CSV", type=["csv"])
+
+    sigma_threshold = st.slider("Autoencoder Anomaly Threshold (σ)", 1.5, 4.0, 2.0, 0.25)
+    forecast_horizon = st.slider("Recursive LSTM Forecast Horizon (Days)", 3, 10, 5)
+
+# ---------------------------------------------------------------------------
+# Data Ingestion: Longitudinal CSV vs. Single-Visit Clinic Intake
+# ---------------------------------------------------------------------------
+if intake_mode == "Single-Visit Clinic Intake (Spot Vitals)":
+    st.subheader("🩺 Single-Visit Clinic Intake (Spot Vitals Assessment)")
+    st.caption(
+        "Enter spot vitals for a new patient without longitudinal history. The engine evaluates universal "
+        "physiological coupling against the selected regional phenotype and prescribes a 14-day home monitoring plan."
+    )
+    c1, c2, c3, c4 = st.columns(4)
+    in_sys = c1.number_input("Systolic BP (mmHg)", 80, 220, 134)
+    in_dia = c2.number_input("Diastolic BP (mmHg)", 50, 140, 84)
+    in_pulse = c3.number_input("Resting Pulse (bpm)", 40, 150, 76)
+    in_spo2 = c4.number_input("SpO2 (%)", 80, 100, 95)
+
+    c5, c6, c7, c8 = st.columns(4)
+    in_sleep = c5.number_input("Avg Sleep (hrs)", 2.0, 12.0, 6.2, 0.2)
+    in_steps = c6.number_input("Est. Daily Steps", 500, 20000, 4200, 200)
+    in_aqi = c7.number_input("Local Ambient AQI", 10, 400, 115)
+    in_hydration = c8.number_input("Daily Hydration (L)", 0.5, 5.0, 1.8, 0.1)
+
+    spot_row = pd.Series({
+        "Day": 1, "SysBP": in_sys, "DiaBP": in_dia, "Pulse": in_pulse,
+        "TotalSleep": in_sleep, "SleepQual": 6, "Energy": 6, "Pain": 1,
+        "Steps": in_steps, "Hydration": in_hydration, "Temp": 22.0,
+        "humidity": 55, "aqi": in_aqi, "diet": 6, "spo2": in_spo2, "sudden stress": 1,
+    })
+    spot_toc = compute_toc_subsystems(spot_row, active_profile)
+
+    st.success(f"**Phenotype Lens:** {selected_phenotype} — {active_profile['clinical_note']}")
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Primary Governing Bottleneck", spot_toc["governing_bottleneck"], f"{spot_toc['peak_strain_pct']}% Strain")
+    k2.metric("Spot BP / Pulse", f"{in_sys}/{in_dia} mmHg", f"Pulse {in_pulse} bpm")
+    k3.metric("Prescribed 14-Day Home Telemetry", ", ".join(active_profile["priority_flags"]))
+
+    st.subheader("7-Subsystem Strain Matrix (Single-Visit Calibration)")
+    st.bar_chart(pd.DataFrame.from_dict(spot_toc["subsystems"], orient="index", columns=["Strain (%)"]))
+    st.stop()
+
+# Longitudinal CSV Path
 if uploaded_file is not None:
     df = pd.read_csv(uploaded_file)
-    if "Day" in df.columns:
-        df["Day"] = pd.to_datetime(df["Day"], errors="coerce")
+    data_source_label = f"Uploaded File: {uploaded_file.name}"
 else:
-    df = load_default_telemetry()
+    df = pd.read_csv(StringIO(SAMPLE_CSV))
+    data_source_label = "Built-In Longitudinal Reference Dataset"
 
-# --- 4. Rigorous 7-Subsystem Physiological & Metabolic Engine ---
-def compute_subsystem_strains(row, df_hist, weights):
-    def robust_z_strain(val, col, higher_is_worse=True):
-        if col not in df_hist.columns or pd.isna(val):
-            return 20.0
-        s = pd.to_numeric(df_hist[col], errors="coerce").dropna()
-        if len(s) < 5:
-            return 20.0
-        med = s.median()
-        mad = np.median(np.abs(s - med))
-        scale = max(1.4826 * mad, s.std(), 1e-5)
-        z = (float(val) - med) / scale if higher_is_worse else (med - float(val)) / scale
-        return float(np.clip(25.0 + z * 22.0, 0.0, 98.0))
+missing_cols = [c for c in EXPECTED_COLUMNS if c not in df.columns]
+if missing_cols:
+    st.error(f"Missing required schema columns: {missing_cols}")
+    st.stop()
 
-    # 1. Cardiovascular & Hemodynamic Load
-    sys_s = robust_z_strain(row.get("SysBP", 120), "SysBP", True)
-    dia_s = robust_z_strain(row.get("DiaBP", 80), "DiaBP", True)
-    pulse_s = robust_z_strain(row.get("Pulse", 70), "Pulse", True)
-    cardio = (0.55 * sys_s + 0.25 * dia_s + 0.20 * pulse_s) * weights["cardio"]
+st.info(
+    f"**Sample Depth & Lens:** {len(df)} Days ({data_source_label}) | "
+    f"Calibrated under **{selected_phenotype}** — {active_profile['clinical_note']}"
+)
 
-    # 2. Metabolic & Glycemic Load
-    step_s = robust_z_strain(row.get("Steps", 6500), "Steps", False)
-    diet_s = robust_z_strain(row.get("diet", 1), "diet", True)
-    if "Glucose" in df_hist.columns and pd.notna(row.get("Glucose")):
-        gluc_s = robust_z_strain(row.get("Glucose"), "Glucose", True)
-        metabolic_raw = 0.45 * gluc_s + 0.30 * step_s + 0.25 * diet_s
-    else:
-        metabolic_raw = 0.55 * step_s + 0.45 * diet_s
-    metabolic = metabolic_raw * weights["metabolic"]
+# ---------------------------------------------------------------------------
+# Execute 7-Subsystem TOC & Neural Engines
+# ---------------------------------------------------------------------------
+feature_cols = [c for c in EXPECTED_COLUMNS if c != "Day"]
+raw_vals = df[feature_cols].astype(float).to_numpy()
+z_scores, top_drivers, preds = run_neural_engines(raw_vals, feature_cols, horizon=forecast_horizon)
 
-    # 3. Cardiopulmonary & Environmental Load
-    aqi_s = robust_z_strain(row.get("aqi", 100), "aqi", True)
-    spo2_s = robust_z_strain(row.get("spo2", 98), "spo2", False)
-    temp_s = robust_z_strain(row.get("Temp", 28), "Temp", True)
-    respiratory = (0.50 * aqi_s + 0.35 * spo2_s + 0.15 * temp_s) * weights["respiratory"]
+df["AE_Anomaly_Sigma"] = z_scores
+df["Primary_Anomaly_Driver"] = top_drivers
 
-    # 4. Sleep Architecture & Recovery Deficit
-    dur_s = robust_z_strain(row.get("TotalSleep", 7.0), "TotalSleep", False)
-    qual_s = robust_z_strain(row.get("SleepQual", 4.0), "SleepQual", False)
-    eng_s = robust_z_strain(row.get("Energy", 7.0), "Energy", False)
-    recovery = (0.45 * dur_s + 0.35 * qual_s + 0.20 * eng_s) * weights["recovery"]
+toc_results = [compute_toc_subsystems(row, active_profile) for _, row in df.iterrows()]
+df["Governing_Bottleneck"] = [r["governing_bottleneck"] for r in toc_results]
+df["Peak_Strain_Pct"] = [r["peak_strain_pct"] for r in toc_results]
 
-    # 5. Musculoskeletal & Lumbar Pain Load
-    pain_val = float(row.get("Pain", 0))
-    pain_base = robust_z_strain(pain_val, "Pain", True) if pain_val > 0 else 10.0
-    nocturnal_coupling = 16.0 if (pain_val >= 2 and float(row.get("SleepQual", 4.0)) <= 3.0) else 0.0
-    musculoskeletal = (pain_base + nocturnal_coupling) * weights["musculoskeletal"]
+latest_row = df.iloc[-1]
+latest_toc = toc_results[-1]
 
-    # 6. Hydration & Thermoregulatory Balance
-    hyd_s = robust_z_strain(row.get("Hydration", 2.4), "Hydration", False)
-    hum_s = robust_z_strain(row.get("humidity", 60), "humidity", True)
-    hydration = (0.75 * hyd_s + 0.25 * hum_s) * weights["hydration"]
+# 7-Day Sustained Bottleneck Calculation
+recent_7 = toc_results[-min(7, len(toc_results)):]
+avg_7d_subsystems = {
+    k: round(float(np.mean([r["subsystems"][k] for r in recent_7])), 1)
+    for k in latest_toc["subsystems"]
+}
+sustained_bottleneck = max(avg_7d_subsystems, key=avg_7d_subsystems.get)
+sustained_pct = avg_7d_subsystems[sustained_bottleneck]
 
-    # 7. Acute Autonomic Stress
-    stress_flag = float(row.get("sudden stress", 0))
-    autonomic = ((stress_flag * 55.0) + (0.25 * pulse_s)) * weights["autonomic"]
-
-    strains = {
-        "Cardiovascular & Hemodynamic": round(float(np.clip(cardio, 0, 100)), 1),
-        "Metabolic & Glycemic Load": round(float(np.clip(metabolic, 0, 100)), 1),
-        "Cardiopulmonary & Environmental": round(float(np.clip(respiratory, 0, 100)), 1),
-        "Sleep & Recovery Deficit": round(float(np.clip(recovery, 0, 100)), 1),
-        "Musculoskeletal & Lumbar Load": round(float(np.clip(musculoskeletal, 0, 100)), 1),
-        "Hydration & Thermoregulation": round(float(np.clip(hydration, 0, 100)), 1),
-        "Autonomic Stress": round(float(np.clip(autonomic, 0, 100)), 1),
-    }
-    bottleneck = max(strains, key=strains.get)
-    return strains, bottleneck, strains[bottleneck]
-
-latest = df.iloc[-1]
-strains_now, top_bottleneck, top_strain_val = compute_subsystem_strains(latest, df, profile_cfg["weights"])
-
-# 7-day rolling average for sustained baseline comparison
-recent_7 = df.tail(7)
-rolling_strains_list = [compute_subsystem_strains(r, df, profile_cfg["weights"])[0] for _, r in recent_7.iterrows()]
-rolling_avg_strains = pd.DataFrame(rolling_strains_list).mean().round(1).to_dict()
-sustained_bottleneck = max(rolling_avg_strains, key=rolling_avg_strains.get)
-
-# Multivariate Anomaly Index
-candidate_cols = [
-    c for c in ["SysBP", "DiaBP", "Pulse", "TotalSleep", "SleepQual", "Energy", "Pain", "Steps", "Hydration", "aqi", "diet", "spo2", "Glucose"]
-    if c in df.columns
-]
-z_latest = {}
-for c in candidate_cols:
-    s = pd.to_numeric(df[c], errors="coerce").dropna()
-    med = s.median()
-    scale = max(1.4826 * np.median(np.abs(s - med)), s.std(), 1e-5)
-    z_latest[c] = abs((float(latest[c]) - med) / scale)
-
-driver_col = max(z_latest, key=z_latest.get) if z_latest else "SysBP"
-anomaly_sigma = round(float(np.sqrt(np.mean([v**2 for v in z_latest.values()])) * 1.45), 2) if z_latest else 1.5
-
-# --- 5. Main Clinical Dashboard Header & KPI Strip ---
-st.title("🛡️ Multi-Domain Health Risk Engine: Clinical & Longevity Command")
-st.markdown(f"**Active Phenotype / Regional Lens:** `{selected_profile}` | **Sample Depth:** `{len(df)} Days`")
-
-kpi1, kpi2, kpi3, kpi4 = st.columns(4)
-kpi1.metric("Acute Bottleneck (Today)", top_bottleneck, f"{top_strain_val}% Strain")
-kpi2.metric("Sustained Bottleneck (7-Day Avg)", sustained_bottleneck, f"{rolling_avg_strains[sustained_bottleneck]}% Avg")
-kpi3.metric(
+# ---------------------------------------------------------------------------
+# Top KPI Cards (Acute vs. 7-Day Sustained)
+# ---------------------------------------------------------------------------
+col1, col2, col3, col4 = st.columns(4)
+col1.metric(
+    "Today's Acute Bottleneck",
+    latest_toc["governing_bottleneck"],
+    f"{latest_toc['peak_strain_pct']}% Strain (Acute)",
+)
+col2.metric(
+    "7-Day Sustained Bottleneck",
+    sustained_bottleneck,
+    f"{sustained_pct}% 7-Day Avg",
+)
+col3.metric(
+    "Latest Hemodynamics",
+    f"{int(latest_row['SysBP'])}/{int(latest_row['DiaBP'])} mmHg",
+    f"Pulse {int(latest_row['Pulse'])} bpm | SpO2 {int(latest_row['spo2'])}%",
+)
+col4.metric(
     "Multivariate Anomaly Index",
-    f"{anomaly_sigma} Sigma",
-    "Clinical Flag Triggered" if anomaly_sigma >= sigma_threshold else "Within Baseline",
-    delta_color="inverse" if anomaly_sigma >= sigma_threshold else "normal"
+    f"{latest_row['AE_Anomaly_Sigma']} Sigma",
+    f"Primary Driver: {latest_row['Primary_Anomaly_Driver']}",
 )
-kpi4.metric("Primary Statistical Driver", driver_col, f"Z = {round(z_latest.get(driver_col, 0), 2)}")
 
-st.divider()
+# ---------------------------------------------------------------------------
+# Tabs: 7-Subsystem Matrix | Deep Autoencoder & LSTM | Cross-Phenotype Comparison
+# ---------------------------------------------------------------------------
+tab1, tab2, tab3 = st.tabs([
+    "🎯 7-Subsystem Strain & Vitals Trends",
+    "🧠 Deep Autoencoder & Recursive LSTM Forecast",
+    "🌍 Global Cross-Phenotype Clinical Matrix"
+])
 
-# --- 6. Subsystem Comparison: Acute vs. Sustained ---
-st.subheader("📊 7-Subsystem Strain Matrix: Acute vs. 7-Day Sustained Load")
-comp_df = pd.DataFrame({
-    "Subsystem": list(strains_now.keys()),
-    "Today (Acute %)": list(strains_now.values()),
-    "7-Day Mean (%)": [rolling_avg_strains[k] for k in strains_now.keys()]
-})
-comp_melted = comp_df.melt(id_vars=["Subsystem"], var_name="Window", value_name="Strain (%)")
+with tab1:
+    st.subheader(f"7-Subsystem Strain Matrix — Day {int(latest_row['Day'])} ({selected_phenotype})")
+    sub_df = pd.DataFrame({
+        "Subsystem": list(latest_toc["subsystems"].keys()),
+        "Acute Strain (%)": list(latest_toc["subsystems"].values()),
+        "7-Day Avg (%)": list(avg_7d_subsystems.values()),
+    }).set_index("Subsystem")
+    st.bar_chart(sub_df)
 
-strain_chart = (
-    alt.Chart(comp_melted)
-    .mark_bar()
-    .encode(
-        x=alt.X("Subsystem:N", sort="-y", title="Physiological Subsystem"),
-        y=alt.Y("Strain (%):Q", scale=alt.Scale(domain=[0, 100]), title="Normalized Strain (%)"),
-        color=alt.Color("Window:N", scale=alt.Scale(range=["#1f77b4", "#ff7f0e"])),
-        xOffset="Window:N",
-        tooltip=["Subsystem", "Window", "Strain (%)"]
+    st.subheader("Longitudinal Systolic/Diastolic BP & Ambient AQI Trajectory")
+    st.line_chart(df.set_index("Day")[["SysBP", "DiaBP", "aqi"]])
+
+with tab2:
+    st.subheader(f"Baseline-Anchored Deep Autoencoder Anomalies (> {sigma_threshold}σ)")
+    anomalies = df[df["AE_Anomaly_Sigma"] >= sigma_threshold]
+    if len(anomalies) > 0:
+        st.dataframe(
+            anomalies[["Day", "AE_Anomaly_Sigma", "Primary_Anomaly_Driver", "Governing_Bottleneck", "SysBP", "TotalSleep", "aqi", "sudden stress"]],
+            use_container_width=True,
+            hide_index=True,
+        )
+    else:
+        st.success(f"No days exceeded {sigma_threshold}σ departure from baseline.")
+
+    if preds is not None:
+        st.subheader(f"{forecast_horizon}-Day Recursive LSTM Trajectory Forecast")
+        start_day = int(df["Day"].iloc[-1]) + 1
+        df_forecast = pd.DataFrame(preds, columns=feature_cols)
+        df_forecast.insert(0, "Day", np.arange(start_day, start_day + forecast_horizon))
+        st.dataframe(
+            df_forecast[["Day", "SysBP", "DiaBP", "Pulse", "TotalSleep", "aqi", "spo2"]].round(1),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+with tab3:
+    st.subheader(f"Cross-Phenotype Diagnostic Matrix on Latest Vitals (Day {int(latest_row['Day'])})")
+    st.caption(
+        "Demonstrates how the exact same patient vitals shift clinical priority weights across global epidemiological cohorts."
     )
-    .properties(height=340)
-)
-st.altair_chart(strain_chart, use_container_width=True)
-
-# --- 7. Multi-Domain Longitudinal Trends ---
-st.subheader(f"📈 {lookback_days}-Day Multi-Domain Telemetry Trends")
-recent_df = df.tail(lookback_days).copy()
-
-t_col1, t_col2, t_col3 = st.columns(3)
-
-with t_col1:
-    st.markdown("**1. Hemodynamic Load (SysBP / DiaBP)**")
-    bp_m = recent_df.melt(id_vars=["Day"], value_vars=["SysBP", "DiaBP"], var_name="Metric", value_name="mmHg")
-    bp_c = alt.Chart(bp_m).mark_line(point=True).encode(
-        x="Day:T", y=alt.Y("mmHg:Q", scale=alt.Scale(zero=False)), color="Metric:N"
-    ).properties(height=260)
-    st.altair_chart(bp_c, use_container_width=True)
-
-with t_col2:
-    st.markdown("**2. Sleep Quality & Lumbar Pain (0–5)**")
-    sp_m = recent_df.melt(id_vars=["Day"], value_vars=["SleepQual", "Pain"], var_name="Metric", value_name="Score")
-    sp_c = alt.Chart(sp_m).mark_line(point=True).encode(
-        x="Day:T", y=alt.Y("Score:Q", scale=alt.Scale(domain=[0, 5])), color="Metric:N"
-    ).properties(height=260)
-    st.altair_chart(sp_c, use_container_width=True)
-
-with t_col3:
-    st.markdown("**3. Metabolic Mobility (Daily Steps)**")
-    st_c = alt.Chart(recent_df).mark_area(opacity=0.4, line=True, color="#2ca02c").encode(
-        x="Day:T", y=alt.Y("Steps:Q", scale=alt.Scale(zero=False))
-    ).properties(height=260)
-    st.altair_chart(st_c, use_container_width=True)
-
-# --- 8. Clinical & Patient Actionable Summary ---
-st.divider()
-st.subheader("🩺 Clinical & Patient Decision Support Brief")
-
-c_left, c_right = st.columns(2)
-with c_left:
-    st.markdown("#### 👤 Patient Takeaway (Daily Self-Regulation)")
-    st.info(
-        f"**Immediate Focus:** Today's highest strain is **{top_bottleneck}** ({top_strain_val}%), "
-        f"while your 7-day sustained bottleneck is **{sustained_bottleneck}** ({rolling_avg_strains[sustained_bottleneck]}%).\n\n"
-        f"**Actionable Signal:** Primary statistical deviation is in **{driver_col}**. "
-        f"Monitor whether acute spikes settle within 48 hours or persist into your rolling baseline."
-    )
-
-with c_right:
-    st.markdown("#### ⚕️ Physician Takeaway (Diagnostic & Recovery Plan)")
-    active_flags = [k for k, v in rolling_avg_strains.items() if v >= 60.0]
-    flag_summary = ", ".join(active_flags) if active_flags else "No subsystems exceeding 60% sustained strain"
-    st.warning(
-        f"**Phenotype Lens:** `{selected_profile}`\n\n"
-        f"**Sustained Clinical Flags (≥60% 7-Day Strain):** {flag_summary}.\n\n"
-        f"**Diagnostic Guidance:** Differentiate transient single-day spikes (`{top_bottleneck}`) from chronic multi-day drift (`{sustained_bottleneck}`) before adjusting clinical or rehabilitation protocols."
-    )
+    matrix_rows = []
+    for p_name, p_prof in PHENOTYPE_PROFILES.items():
+        res = compute_toc_subsystems(latest_row, p_prof)
+        matrix_rows.append({
+            "Vulnerability & Regional Phenotype": p_name,
+            "Governing Bottleneck": res["governing_bottleneck"],
+            "Peak Strain (%)": res["peak_strain_pct"],
+            "Cardio (%)": res["subsystems"]["Cardiovascular & Hemodynamic"],
+            "Metabolic (%)": res["subsystems"]["Metabolic & Glycemic Load"],
+            "Env/Cardiopulm (%)": res["subsystems"]["Cardiopulmonary & Environmental"],
+            "Priority Flags": ", ".join(p_prof["priority_flags"]),
+        })
+    st.dataframe(pd.DataFrame(matrix_rows), use_container_width=True, hide_index=True)
