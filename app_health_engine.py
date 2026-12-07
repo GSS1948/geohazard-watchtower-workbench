@@ -252,7 +252,7 @@ with st.sidebar:
     age_bracket = st.selectbox(
         "2. Age Group",
         ["Adult (30–59 yrs)", "Senior (60–74 yrs)", "Elder Longevity (75+ yrs)"],
-        index=2,
+        index=0,
     )
     age_mult = {"Adult (30–59 yrs)": 1.00, "Senior (60–74 yrs)": 1.06, "Elder Longevity (75+ yrs)": 1.10}[age_bracket]
     uploaded_file = st.file_uploader("3. Upload Your Vitals CSV (Optional)", type=["csv"])
