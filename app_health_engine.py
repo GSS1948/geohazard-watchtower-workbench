@@ -38,6 +38,29 @@ COHORT_AGE_MATRIX = {
                     "Energy": 7.0, "Pain": 2.0, "Steps": 6200, "Hydration": 2.1, "Temp": 31.0,
                     "humidity": 68, "aqi": 118, "diet": 6.8, "spo2": 97.5, "sudden stress": 3.5}
         },
+        "Nordic / High-Latitude (HUNT, FINRISK & SCAPIS)": {
+        "study_note": "High cardiometabolic & psychological resilience; strong circadian/sleep sensitivity and ultra-clean air baseline.",
+        "Adult (30–59 yrs)": {
+            "sys": (120, 142), "dia": (76, 90), "glu": (102, 146), "spo2_min": 97.0,
+            "sleep": 7.6, "steps": 9000, "hydro": 2.2, "aqi": (25, 85),
+            "sim": {"SysBP": 118, "DiaBP": 75, "Pulse": 64, "TotalSleep": 7.4, "SleepQual": 7.9,
+                    "Energy": 8.0, "Pain": 1.5, "Steps": 8900, "Hydration": 2.1, "Temp": 10.0,
+                    "humidity": 65, "aqi": 22, "diet": 8.0, "spo2": 98.6, "sudden stress": 2.2}
+        },
+        "Senior (60–74 yrs)": {
+            "sys": (124, 146), "dia": (75, 88), "glu": (106, 154), "spo2_min": 96.5,
+            "sleep": 7.4, "steps": 7500, "hydro": 2.1, "aqi": (25, 85),
+            "sim": {"SysBP": 125, "DiaBP": 76, "Pulse": 64, "TotalSleep": 7.2, "SleepQual": 7.6,
+                    "Energy": 7.6, "Pain": 2.0, "Steps": 7400, "Hydration": 2.0, "Temp": 9.5,
+                    "humidity": 66, "aqi": 24, "diet": 8.1, "spo2": 98.2, "sudden stress": 2.0}
+        },
+        "Elder Longevity (75+ yrs)": {
+            "sys": (128, 150), "dia": (73, 86), "glu": (110, 160), "spo2_min": 96.0,
+            "sleep": 7.2, "steps": 6000, "hydro": 2.0, "aqi": (25, 80),
+            "sim": {"SysBP": 131, "DiaBP": 75, "Pulse": 63, "TotalSleep": 7.0, "SleepQual": 7.4,
+                    "Energy": 7.2, "Pain": 2.4, "Steps": 5800, "Hydration": 1.9, "Temp": 9.0,
+                    "humidity": 66, "aqi": 25, "diet": 8.2, "spo2": 97.8, "sudden stress": 1.9}
+        },
         "Senior (60–74 yrs)": {
             "sys": (118, 142), "dia": (74, 86), "glu": (102, 150), "spo2_min": 95.5,
             "sleep": 7.0, "steps": 6000, "hydro": 2.4, "aqi": (60, 150),
