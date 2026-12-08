@@ -75,7 +75,7 @@ COHORT_AGE_MATRIX = {
                     "Energy": 6.2, "Pain": 3.2, "Steps": 3900, "Hydration": 1.85, "Temp": 30.0,
                     "humidity": 65, "aqi": 125, "diet": 7.2, "spo2": 96.5, "sudden stress": 2.8}
         }
-    },
+    },       
     "European / Temperate (UK Biobank)": {
         "study_note": "Standard temperate vascular curves; systolic inflection at 122 mmHg; moderate ambient tolerance.",
         "Adult (30–59 yrs)": {
