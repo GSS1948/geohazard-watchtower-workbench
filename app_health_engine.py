@@ -1,7 +1,19 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
+import runpy
 
+with st.sidebar:
+    watchtower_suite = st.radio(
+        "🧭 Select TOC Watchtower",
+        ["🫀 Human Longevity Watchtower", "🌍 Societal & Governance Watchtower"],
+        index=0
+    )
+    st.markdown("---")
+
+if watchtower_suite == "🌍 Societal & Governance Watchtower":
+    runpy.run_path("app_societal_toc.py")
+    st.stop()
 # -----------------------------------------------------------------------------
 # 1. PAGE CONFIGURATION & CLINICAL STYLING
 # -----------------------------------------------------------------------------
