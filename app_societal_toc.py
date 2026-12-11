@@ -7,14 +7,14 @@ import altair as alt
 # PAGE CONFIGURATION
 # ==============================================================================
 st.set_page_config(
-    page_title="Societal & Governance TOC Watchtower (v3.1)",
+    page_title="Societal & Governance TOC Watchtower (v3.2)",
     page_icon="🧭",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 # ==============================================================================
-# 26-CHANNEL DATASET ACROSS 18 BENCHMARK NATIONS (v3.1)
+# 26-CHANNEL DATASET ACROSS 18 BENCHMARK NATIONS (v3.2)
 # ==============================================================================
 COUNTRY_DATA = {
     "Norway": {
@@ -227,31 +227,26 @@ def clip100(val: float) -> float:
 def compute_26_strains(raw: dict) -> dict:
     r = raw.copy()
     channels = {
-        # Subsystem I: Everyday Material & Human Capital (6 Channels)
         "01. Poverty & Deprivation Load": clip100((r["poverty_rate"] - 3.5) / (28.0 - 3.5) * 100),
         "02. Top-1% Wealth Concentration": clip100((r["top1_wealth"] - 20.0) / (42.0 - 20.0) * 100),
         "03. Education Quality Deficit": clip100((95.0 - r["edu_mix"]) / (95.0 - 55.0) * 100),
         "04. Public Social Spend Deficit": clip100((18.0 - r["social_spend_gdp"]) / (18.0 - 6.0) * 100),
         "05. Transit & Infrastructure Deficit": clip100((95.0 - r["infra_transit"]) / (95.0 - 50.0) * 100),
         "06. Daily Liveability Deficit": clip100((95.0 - r["liveability"]) / (95.0 - 50.0) * 100),
-        # Subsystem II: Institutional & Judicial Valves (5 Channels)
         "07. Rule of Law & Anti-Corruption Deficit": clip100((95.0 - r["rule_of_law"]) / (95.0 - 35.0) * 100),
         "08. Judicial Docket Backlog": clip100((r["judicial_backlog"] - 10.0) / (85.0 - 10.0) * 100),
         "09. Civil Unrest & Street Friction": clip100((r["civil_unrest"] - 5.0) / (70.0 - 5.0) * 100),
         "10. Reactive Policing Overhead": clip100((r["police_overhead"] - 15.0) / (70.0 - 15.0) * 100),
         "11. Military Crowding-Out Load": clip100((r["military_gdp"] - 0.8) / (5.5 - 0.8) * 100),
-        # Subsystem III: Political Renewal & Demographic Scale (4 Channels)
         "12. Ruling Tenure Rigidity": clip100((r["ruling_tenure_yrs"] - 4.0) / (50.0 - 4.0) * 100),
         "13. Dynastic / Concentrated Power": clip100((r["dynastic_concentration"] - 12.0) / (80.0 - 12.0) * 100),
         "14. Population Scale Coordination Load": clip100(np.log10(max(1.0, r["pop_millions"])) / np.log10(1450.0) * 100),
         "15. Religious & Ethnic Pluralism Load": clip100(r["diversity_index"]),
-        # Subsystem IV: The Citizen's Cultural Immune System (5 Channels)
         "16. Happy Family Cohesion Deficit": clip100((90.0 - r["happy_family"]) / (90.0 - 62.0) * 100),
         "17. Organic Societal Empathy Deficit": clip100((90.0 - r["organic_empathy"]) / (90.0 - 58.0) * 100),
         "18. Civilian Firearm Saturation": clip100((r["firearms_per_100"] - 3.0) / (60.0 - 3.0) * 100),
         "19. Citizen Leadership Discernment Deficit": clip100((90.0 - r["citizen_discernment"]) / (90.0 - 50.0) * 100),
         "20. Ecological Peace Buffer Deficit": clip100((95.0 - r["eco_buffer"]) / (95.0 - 55.0) * 100),
-        # Subsystem V: Executive Accountability & Public Discourse (6 Channels)
         "21. Media Independence & Press Access Deficit": clip100((95.0 - r["media_independence"]) / (95.0 - 15.0) * 100),
         "22. Parliamentary Deliberation Deficit": clip100((95.0 - r["legislative_quality"]) / (95.0 - 20.0) * 100),
         "23. Electoral & Regulatory Autonomy Deficit": clip100((95.0 - r["electoral_autonomy"]) / (95.0 - 15.0) * 100),
@@ -348,8 +343,8 @@ def mirror_badge(score: float) -> str:
 # ==============================================================================
 # SIDEBAR CONTROLS
 # ==============================================================================
-st.sidebar.title("🧭 TOC Watchtower v3.1")
-st.sidebar.caption("26 Channels · 5 Citizen Mirrors · 18 Nations")
+st.sidebar.title("🧭 TOC Watchtower v3.2")
+st.sidebar.caption("26 Channels · 5 Citizen Mirrors · Plain-English Guide")
 
 view_mode = st.sidebar.radio(
     "Select Concentric Layer / View",
@@ -397,10 +392,10 @@ any_sim = (discernment_boost + accountability_boost + judicial_relief + social_e
 # ==============================================================================
 # MAIN HEADER
 # ==============================================================================
-st.title("🧭 Societal & Governance Theory of Constraints Watchtower (v3.1)")
+st.title("🧭 Societal & Governance Theory of Constraints Watchtower (v3.2)")
 st.markdown(
-    "**State of the Country vs. State of the Nation** — *Measuring lived human dignity, family warmth, "
-    "scientific temper, and institutional accountability across 26 coupled channels.*"
+    "**State of the Country vs. State of the Nation** — *A plain-English mirror of lived citizen dignity, "
+    "family warmth, scientific temper, and institutional accountability across 26 coupled channels.*"
 )
 
 # ==============================================================================
@@ -419,26 +414,46 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
         "Systemic TOC Flow Score",
         f"{sim_res['flow_score']}/100",
         delta=f"{sim_res['flow_score'] - base_res['flow_score']:+.1f}" if any_sim else None,
+        help="0–100 score measuring how smoothly institutions and public commons serve citizens (100 = frictionless).",
     )
     c2.metric(
         "Scale- & Pluralism-Adjusted",
         f"{sim_res['scale_adj_score']}/100",
         delta=f"{sim_res['scale_adj_score'] - base_res['scale_adj_score']:+.1f}" if any_sim else None,
+        help="Adjusts raw flow for the structural difficulty of governing huge populations and high cultural diversity.",
     )
     c3.metric(
         "#1 Governing Bottleneck",
         sim_res["top_bottleneck"][0].split(". ", 1)[1],
         delta=f"{sim_res['top_bottleneck'][1]:.0f}% Strain",
         delta_color="inverse",
+        help="Under Theory of Constraints, this single tightest bottleneck limits everyday progress more than any other factor.",
     )
     c4.metric(
         "Autoencoder De-Facto Drift",
         f"{sim_res['defacto_drift']:.1f} pts",
         delta="Elevated Drift" if sim_res["defacto_drift"] >= 15 else "Aligned",
         delta_color="inverse" if sim_res["defacto_drift"] >= 15 else "normal",
+        help="Measures whether glossy physical infrastructure hides weak press freedom, parliamentary scrutiny, or divisive discourse.",
     )
 
-    st.markdown("---")
+    # Dynamic Plain-English Takeaway Box
+    sorted_mirrors = sorted(sim_res["mirrors"].items(), key=lambda x: x[1], reverse=True)
+    best_mirror, best_m_score = sorted_mirrors[0]
+    weakest_mirror, weak_m_score = sorted_mirrors[-1]
+    drift_note = (
+        f"⚠️ **Warning on De-Facto Drift ({sim_res['defacto_drift']:.1f} pts):** Physical infrastructure looks stronger on the surface than democratic press, legislative, and discourse checks underneath."
+        if sim_res["defacto_drift"] >= 15.0
+        else "✅ **Surface-to-Accountability Alignment:** Formal infrastructure and democratic oversight valves are moving roughly in step."
+    )
+
+    st.info(
+        f"📖 **What This Report Card Conveys for {primary_country}:**\n\n"
+        f"• **Strongest Citizen Asset:** *{best_mirror}* (**{best_m_score:.0f}/100**) — this is where everyday human life feels most supported.\n\n"
+        f"• **Sharpest Citizen Pain Point:** *{weakest_mirror}* (**{weak_m_score:.0f}/100**) — improving secondary areas will not make ordinary citizens feel truly in good hands until this constraint is relieved.\n\n"
+        f"• {drift_note}"
+    )
+
     st.markdown("### 1. The 5-Point Citizen's Litmus Test: *\"Am I in Good Hands?\"*")
 
     mirror_descriptions = [
@@ -477,7 +492,7 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
 
     st.dataframe(pd.DataFrame(mirror_rows), use_container_width=True, hide_index=True)
 
-    # Altair Bar Chart of the 5 Citizen Mirrors (Zero extra dependencies)
+    # Altair Bar Chart of the 5 Citizen Mirrors
     chart_records = []
     nor_mirrors = compute_26_strains(COUNTRY_DATA["Norway"])["mirrors"]
     for m_title, val in sim_res["mirrors"].items():
@@ -491,15 +506,20 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
         alt.Chart(chart_df)
         .mark_bar()
         .encode(
-            x=alt.X("Health Score:Q", scale=alt.Scale(domain=[0, 100]), title="Citizen Mirror Health Score (0–100, Higher = Better)"),
+            x=alt.X("Health Score:Q", scale=alt.Scale(domain=[0, 100]), title="Citizen Mirror Health Score (0–100, Longer Bar = Better Lived Reality)"),
             y=alt.Y("Citizen Mirror:N", sort=None, title=""),
             color=alt.Color("Country:N", scale=alt.Scale(range=["#E06D1B", "#1E8449"])),
             yOffset="Country:N",
             tooltip=["Citizen Mirror", "Country", "Health Score"],
         )
-        .properties(height=300, title=f"Citizen's 5-Mirror Health Profile: {primary_country}")
+        .properties(height=300, title=f"Citizen's 5-Mirror Health Profile: {primary_country} vs. Benchmark")
     )
     st.altair_chart(mirror_chart, use_container_width=True)
+    st.caption(
+        "💡 **How to Read This Chart:** Longer bars mean citizens enjoy stronger everyday security, intellectual freedom, "
+        "clean public commons, non-dogmatic harmony, and rural-urban comfort. Where the orange bar trails the green benchmark bar, "
+        "that gap shows the exact citizen experience waiting to be unlocked."
+    )
 
     st.markdown("---")
     st.markdown("### 2. The 3-Horizon Dual Recipe: How Citizen & State Move Forward Together")
@@ -526,126 +546,4 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
 # ==============================================================================
 # VIEW 1: LAYER 2 — SINGLE COUNTRY 26-CHANNEL DIAGNOSIS
 # ==============================================================================
-elif view_mode == "1. Single Country Diagnosis (Layer 2)":
-    st.subheader(f"🔍 26-Channel TOC Diagnosis: {primary_country}")
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Systemic TOC Flow Score", f"{sim_res['flow_score']}/100")
-    c2.metric("Scale-Adjusted Score", f"{sim_res['scale_adj_score']}/100")
-    c3.metric("#1 Governing Bottleneck", sim_res["top_bottleneck"][0].split(". ", 1)[1], f"{sim_res['top_bottleneck'][1]:.0f}% Strain", delta_color="inverse")
-    c4.metric("Autoencoder De-Facto Drift", f"{sim_res['defacto_drift']:.1f} pts")
-
-    st.markdown("#### Top 6 Governing Bottlenecks (Tightest Constraints First)")
-    top6_df = pd.DataFrame(
-        [{"Channel": k, "Normalized Strain (%)": v} for k, v in sim_res["sorted_bottlenecks"][:6]]
-    )
-    st.dataframe(top6_df, use_container_width=True, hide_index=True)
-
-    all_ch_df = pd.DataFrame(
-        [{"Channel": k, "Strain (%)": v} for k, v in sim_res["channels"].items()]
-    )
-    ch_chart = (
-        alt.Chart(all_ch_df)
-        .mark_bar()
-        .encode(
-            x=alt.X("Strain (%):Q", scale=alt.Scale(domain=[0, 100]), title="Normalized Strain (%) [0% = Smooth Flow, 100% = Critical Bottleneck]"),
-            y=alt.Y("Channel:N", sort=None, title=""),
-            color=alt.Color("Strain (%):Q", scale=alt.Scale(domain=[0, 50, 100], range=["#1E8449", "#F1C40F", "#C0392B"])),
-            tooltip=["Channel", "Strain (%)"],
-        )
-        .properties(height=740, title=f"All 26 Channels — Normalized Strain Profile ({primary_country})")
-    )
-    st.altair_chart(ch_chart, use_container_width=True)
-
-# ==============================================================================
-# VIEW 2: LAYER 2 — SIDE-BY-SIDE COUNTRY COMPARISON
-# ==============================================================================
-elif view_mode == "2. Side-by-Side Comparison (Layer 2)":
-    res_a = sim_res
-    res_b = compute_26_strains(COUNTRY_DATA[compare_country])
-
-    st.subheader(f"⚖️ Side-by-Side Comparison: {primary_country} vs. {compare_country}")
-    col_a, col_b = st.columns(2)
-    with col_a:
-        st.markdown(f"### {primary_country}")
-        st.write(f"**TOC Flow Score:** {res_a['flow_score']}/100 | **Scale-Adjusted:** {res_a['scale_adj_score']}/100")
-        st.write(f"**De-Facto Drift:** {res_a['defacto_drift']} pts | **Top Bottleneck:** {res_a['top_bottleneck'][0]} ({res_a['top_bottleneck'][1]}%)")
-    with col_b:
-        st.markdown(f"### {compare_country}")
-        st.write(f"**TOC Flow Score:** {res_b['flow_score']}/100 | **Scale-Adjusted:** {res_b['scale_adj_score']}/100")
-        st.write(f"**De-Facto Drift:** {res_b['defacto_drift']} pts | **Top Bottleneck:** {res_b['top_bottleneck'][0]} ({res_b['top_bottleneck'][1]}%)")
-
-    comp_rows = []
-    long_rows = []
-    for ch in res_a["channels"]:
-        comp_rows.append({
-            "Channel": ch,
-            primary_country: res_a["channels"][ch],
-            compare_country: res_b["channels"][ch],
-            "Gap (A - B)": round(res_a["channels"][ch] - res_b["channels"][ch], 1),
-        })
-        long_rows.append({"Channel": ch, "Nation": primary_country, "Strain (%)": res_a["channels"][ch]})
-        long_rows.append({"Channel": ch, "Nation": compare_country, "Strain (%)": res_b["channels"][ch]})
-
-    comp_df = pd.DataFrame(comp_rows)
-    long_df = pd.DataFrame(long_rows)
-
-    comp_chart = (
-        alt.Chart(long_df)
-        .mark_bar()
-        .encode(
-            x=alt.X("Strain (%):Q", scale=alt.Scale(domain=[0, 100])),
-            y=alt.Y("Channel:N", sort=None, title=""),
-            color=alt.Color("Nation:N", scale=alt.Scale(range=["#E06D1B", "#2471A3"])),
-            yOffset="Nation:N",
-            tooltip=["Channel", "Nation", "Strain (%)"],
-        )
-        .properties(height=840, title=f"26-Channel Strain Comparison: {primary_country} vs. {compare_country}")
-    )
-    st.altair_chart(comp_chart, use_container_width=True)
-    st.dataframe(comp_df, use_container_width=True, hide_index=True)
-
-# ==============================================================================
-# VIEW 3: LAYER 2 — 18-NATION RANKING & SYNTHESIS
-# ==============================================================================
-else:
-    st.subheader("🌍 18-Nation Overall Evaluation: Raw TOC Flow vs. Scale-Adjusted Rank")
-    synth_rows = []
-    for cname, rdata in COUNTRY_DATA.items():
-        res = sim_res if cname == primary_country else compute_26_strains(rdata)
-        synth_rows.append({
-            "Nation": cname,
-            "Archetype": rdata["archetype"].split(". ", 1)[1],
-            "TOC Flow Score": res["flow_score"],
-            "Scale-Adjusted Score": res["scale_adj_score"],
-            "De-Facto Drift (pts)": res["defacto_drift"],
-            "#1 Governing Bottleneck": res["top_bottleneck"][0].split(". ", 1)[1],
-            "Max Strain (%)": res["top_bottleneck"][1],
-        })
-
-    synth_df = pd.DataFrame(synth_rows).sort_values(by="TOC Flow Score", ascending=False).reset_index(drop=True)
-    synth_df.insert(0, "Raw Rank", synth_df.index + 1)
-    synth_df.insert(3, "Scale-Adj Rank", synth_df["Scale-Adjusted Score"].rank(ascending=False, method="min").astype(int))
-
-    st.dataframe(synth_df, use_container_width=True, hide_index=True)
-
-    scatter_base = alt.Chart(synth_df).encode(
-        x=alt.X("TOC Flow Score:Q", scale=alt.Scale(domain=[15, 100]), title="Systemic TOC Flow Score (0–100)"),
-        y=alt.Y("De-Facto Drift (pts):Q", scale=alt.Scale(domain=[-2, 52]), title="Autoencoder De-Facto Drift (pts)"),
-        color="Archetype:N",
-        tooltip=["Nation", "Archetype", "TOC Flow Score", "Scale-Adjusted Score", "De-Facto Drift (pts)", "#1 Governing Bottleneck"],
-    )
-    points = scatter_base.mark_circle(size=160)
-    labels = scatter_base.mark_text(align="left", dx=8, dy=-4, fontSize=11).encode(text="Nation:N")
-    st.altair_chart((points + labels).properties(height=480, title="Systemic TOC Flow vs. Autoencoder De-Facto Institutional Drift (18 Nations)"), use_container_width=True)
-
-# ==============================================================================
-# LAYER 3: EXPANDABLE METHODOLOGY & AI APPENDIX
-# ==============================================================================
-with st.expander("📐 Layer 3: Mathematical & AI Methodology Appendix (TOC, Autoencoder Drift & LSTM Backtesting)"):
-    st.markdown(
-        """
-        1. **Boundary-Conditioned Strain & Goldratt Throughput:** Each indicator $x_{k,i}(t)$ across $N=26$ channels is normalized onto $S_{k,i}(t) \\in [0, 1]$ calibrated against structural boundary conditions—population scale $P_k$ and cultural pluralism $D_k$. Systemic governance throughput $\\Phi_k(t)$ is governed by the tightest active bottleneck rather than the arithmetic average.
-        2. **Sparse Autoencoder–Decoder for De-Facto Institutional Drift:** Captures the divergence between formal surface performance (transit, liveability, statutory order) and real-world executive accountability (press freedom, parliamentary committee scrutiny, electoral autonomy, crony concentration, and unifying public discourse).
-        3. **LSTM Temporal Forecasting & Multi-Decade Backtesting:** Latent state sequences are validated via rolling-window historical backtesting across 1990–2025 governance archives (V-Dem, World Bank Governance Indicators, Reporters Without Borders, and Small Arms Survey).
-        """
-    )
+elif view_mode == "1.
