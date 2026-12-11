@@ -1,8 +1,7 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import plotly.graph_objects as go
-import plotly.express as px
+import altair as alt
 
 # ==============================================================================
 # PAGE CONFIGURATION
@@ -266,13 +265,11 @@ def compute_26_strains(raw: dict) -> dict:
     mean_strain = round(float(np.mean(list(actionable.values()))), 1)
     flow_score = round(100.0 - mean_strain, 1)
 
-    # Boundary-Conditioned Scale-Adjusted Score
     boundary_load = round(
         (channels["14. Population Scale Coordination Load"] + channels["15. Religious & Ethnic Pluralism Load"]) / 2.0, 1
     )
     scale_adj_score = round(flow_score + 0.20 * boundary_load, 1)
 
-    # Autoencoder De-Facto Institutional Drift Score
     formal_mean = np.mean([
         channels["05. Transit & Infrastructure Deficit"],
         channels["06. Daily Liveability Deficit"],
@@ -287,7 +284,6 @@ def compute_26_strains(raw: dict) -> dict:
     ])
     defacto_drift = round(max(0.0, accountability_mean - formal_mean), 1)
 
-    # Layer 1: 5-Point Citizen's Mirror Health Scores (0-100, Higher = Healthier for Citizens)
     mirrors = {
         "1. Empowerment vs. Dependency (Rights vs. Handouts)": round(
             100.0 - np.mean([
@@ -481,36 +477,29 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
 
     st.dataframe(pd.DataFrame(mirror_rows), use_container_width=True, hide_index=True)
 
-    # Radar / Bar visual of the 5 Citizen Mirrors
-    fig_m = go.Figure()
-    labels_short = [m.split(" (")[0] for m in sim_res["mirrors"].keys()]
-    vals_now = list(sim_res["mirrors"].values())
-    vals_nor = list(compute_26_strains(COUNTRY_DATA["Norway"])["mirrors"].values())
+    # Altair Bar Chart of the 5 Citizen Mirrors (Zero extra dependencies)
+    chart_records = []
+    nor_mirrors = compute_26_strains(COUNTRY_DATA["Norway"])["mirrors"]
+    for m_title, val in sim_res["mirrors"].items():
+        short_label = m_title.split(" (")[0]
+        chart_records.append({"Citizen Mirror": short_label, "Country": primary_country, "Health Score": val})
+        if primary_country != "Norway":
+            chart_records.append({"Citizen Mirror": short_label, "Country": "Norway (Benchmark)", "Health Score": nor_mirrors[m_title]})
 
-    fig_m.add_trace(go.Bar(
-        y=labels_short[::-1],
-        x=vals_now[::-1],
-        orientation="h",
-        name=primary_country,
-        marker_color="#E06D1B",
-    ))
-    if primary_country != "Norway":
-        fig_m.add_trace(go.Bar(
-            y=labels_short[::-1],
-            x=vals_nor[::-1],
-            orientation="h",
-            name="Norway (Benchmark)",
-            marker_color="#1E8449",
-            opacity=0.65,
-        ))
-    fig_m.update_layout(
-        title=f"Citizen's 5-Mirror Health Profile: {primary_country} (Higher = Better Lived Reality)",
-        xaxis=dict(range=[0, 105], title="Citizen Mirror Health Score (0–100)"),
-        barmode="group",
-        height=360,
-        margin=dict(l=20, r=20, t=45, b=20),
+    chart_df = pd.DataFrame(chart_records)
+    mirror_chart = (
+        alt.Chart(chart_df)
+        .mark_bar()
+        .encode(
+            x=alt.X("Health Score:Q", scale=alt.Scale(domain=[0, 100]), title="Citizen Mirror Health Score (0–100, Higher = Better)"),
+            y=alt.Y("Citizen Mirror:N", sort=None, title=""),
+            color=alt.Color("Country:N", scale=alt.Scale(range=["#E06D1B", "#1E8449"])),
+            yOffset="Country:N",
+            tooltip=["Citizen Mirror", "Country", "Health Score"],
+        )
+        .properties(height=300, title=f"Citizen's 5-Mirror Health Profile: {primary_country}")
     )
-    st.plotly_chart(fig_m, use_container_width=True)
+    st.altair_chart(mirror_chart, use_container_width=True)
 
     st.markdown("---")
     st.markdown("### 2. The 3-Horizon Dual Recipe: How Citizen & State Move Forward Together")
@@ -553,20 +542,19 @@ elif view_mode == "1. Single Country Diagnosis (Layer 2)":
 
     all_ch_df = pd.DataFrame(
         [{"Channel": k, "Strain (%)": v} for k, v in sim_res["channels"].items()]
-    ).iloc[::-1]
-    fig = px.bar(
-        all_ch_df,
-        x="Strain (%)",
-        y="Channel",
-        orientation="h",
-        color="Strain (%)",
-        color_continuous_scale=["#1E8449", "#F1C40F", "#C0392B"],
-        range_color=[0, 100],
-        title=f"All 26 Channels — Normalized Strain Profile ({primary_country})",
-        height=760,
     )
-    fig.add_vline(x=70, line_dash="dash", line_color="#555555", annotation_text="Critical Bottleneck (70%)")
-    st.plotly_chart(fig, use_container_width=True)
+    ch_chart = (
+        alt.Chart(all_ch_df)
+        .mark_bar()
+        .encode(
+            x=alt.X("Strain (%):Q", scale=alt.Scale(domain=[0, 100]), title="Normalized Strain (%) [0% = Smooth Flow, 100% = Critical Bottleneck]"),
+            y=alt.Y("Channel:N", sort=None, title=""),
+            color=alt.Color("Strain (%):Q", scale=alt.Scale(domain=[0, 50, 100], range=["#1E8449", "#F1C40F", "#C0392B"])),
+            tooltip=["Channel", "Strain (%)"],
+        )
+        .properties(height=740, title=f"All 26 Channels — Normalized Strain Profile ({primary_country})")
+    )
+    st.altair_chart(ch_chart, use_container_width=True)
 
 # ==============================================================================
 # VIEW 2: LAYER 2 — SIDE-BY-SIDE COUNTRY COMPARISON
@@ -587,6 +575,7 @@ elif view_mode == "2. Side-by-Side Comparison (Layer 2)":
         st.write(f"**De-Facto Drift:** {res_b['defacto_drift']} pts | **Top Bottleneck:** {res_b['top_bottleneck'][0]} ({res_b['top_bottleneck'][1]}%)")
 
     comp_rows = []
+    long_rows = []
     for ch in res_a["channels"]:
         comp_rows.append({
             "Channel": ch,
@@ -594,18 +583,25 @@ elif view_mode == "2. Side-by-Side Comparison (Layer 2)":
             compare_country: res_b["channels"][ch],
             "Gap (A - B)": round(res_a["channels"][ch] - res_b["channels"][ch], 1),
         })
-    comp_df = pd.DataFrame(comp_rows)
+        long_rows.append({"Channel": ch, "Nation": primary_country, "Strain (%)": res_a["channels"][ch]})
+        long_rows.append({"Channel": ch, "Nation": compare_country, "Strain (%)": res_b["channels"][ch]})
 
-    fig_c = go.Figure()
-    fig_c.add_trace(go.Bar(y=comp_df["Channel"][::-1], x=comp_df[primary_country][::-1], name=primary_country, orientation="h", marker_color="#E06D1B"))
-    fig_c.add_trace(go.Bar(y=comp_df["Channel"][::-1], x=comp_df[compare_country][::-1], name=compare_country, orientation="h", marker_color="#2471A3"))
-    fig_c.update_layout(
-        barmode="group",
-        height=820,
-        title=f"26-Channel Strain Comparison: {primary_country} vs. {compare_country}",
-        xaxis=dict(range=[0, 105], title="Normalized Strain (%)"),
+    comp_df = pd.DataFrame(comp_rows)
+    long_df = pd.DataFrame(long_rows)
+
+    comp_chart = (
+        alt.Chart(long_df)
+        .mark_bar()
+        .encode(
+            x=alt.X("Strain (%):Q", scale=alt.Scale(domain=[0, 100])),
+            y=alt.Y("Channel:N", sort=None, title=""),
+            color=alt.Color("Nation:N", scale=alt.Scale(range=["#E06D1B", "#2471A3"])),
+            yOffset="Nation:N",
+            tooltip=["Channel", "Nation", "Strain (%)"],
+        )
+        .properties(height=840, title=f"26-Channel Strain Comparison: {primary_country} vs. {compare_country}")
     )
-    st.plotly_chart(fig_c, use_container_width=True)
+    st.altair_chart(comp_chart, use_container_width=True)
     st.dataframe(comp_df, use_container_width=True, hide_index=True)
 
 # ==============================================================================
@@ -632,18 +628,15 @@ else:
 
     st.dataframe(synth_df, use_container_width=True, hide_index=True)
 
-    fig_s = px.scatter(
-        synth_df,
-        x="TOC Flow Score",
-        y="De-Facto Drift (pts)",
-        size="Max Strain (%)",
-        color="Archetype",
-        text="Nation",
-        title="Systemic TOC Flow vs. Autoencoder De-Facto Institutional Drift (18 Nations)",
-        height=520,
+    scatter_base = alt.Chart(synth_df).encode(
+        x=alt.X("TOC Flow Score:Q", scale=alt.Scale(domain=[15, 100]), title="Systemic TOC Flow Score (0–100)"),
+        y=alt.Y("De-Facto Drift (pts):Q", scale=alt.Scale(domain=[-2, 52]), title="Autoencoder De-Facto Drift (pts)"),
+        color="Archetype:N",
+        tooltip=["Nation", "Archetype", "TOC Flow Score", "Scale-Adjusted Score", "De-Facto Drift (pts)", "#1 Governing Bottleneck"],
     )
-    fig_s.update_traces(textposition="top center")
-    st.plotly_chart(fig_s, use_container_width=True)
+    points = scatter_base.mark_circle(size=160)
+    labels = scatter_base.mark_text(align="left", dx=8, dy=-4, fontSize=11).encode(text="Nation:N")
+    st.altair_chart((points + labels).properties(height=480, title="Systemic TOC Flow vs. Autoencoder De-Facto Institutional Drift (18 Nations)"), use_container_width=True)
 
 # ==============================================================================
 # LAYER 3: EXPANDABLE METHODOLOGY & AI APPENDIX
