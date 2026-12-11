@@ -196,4 +196,89 @@ COUNTRY_DATA = {
         "happy_family": 86, "organic_empathy": 87, "firearms_per_100": 0.8,
         "citizen_discernment": 78, "eco_buffer": 95,
         "media_independence": 70, "legislative_quality": 74, "electoral_autonomy": 82,
-        "crony_concentration": 26,
+        "crony_concentration": 26, "second_tier_depth": 72, "discourse_quality": 85,
+    },
+    "Russia": {
+        "archetype": "VI. Centralized Security-Heavy State",
+        "poverty_rate": 13.5, "top1_wealth": 47.5, "edu_mix": 79, "social_spend_gdp": 11.4,
+        "infra_transit": 72, "liveability": 61, "rule_of_law": 34, "judicial_backlog": 52,
+        "civil_unrest": 44, "police_overhead": 68, "military_gdp": 6.2, "ruling_tenure_yrs": 26,
+        "dynastic_concentration": 84, "pop_millions": 144.0, "diversity_index": 48,
+        "happy_family": 67, "organic_empathy": 62, "firearms_per_100": 12.3,
+        "citizen_discernment": 48, "eco_buffer": 64,
+        "media_independence": 16, "legislative_quality": 20, "electoral_autonomy": 18,
+        "crony_concentration": 82, "second_tier_depth": 35, "discourse_quality": 30,
+    },
+}
+
+
+def clip100(val):
+    return round(float(np.clip(val, 0.0, 100.0)), 1)
+
+
+def compute_26_strains(raw):
+    r = raw.copy()
+    channels = {
+        "01. Poverty & Deprivation Load": clip100((r["poverty_rate"] - 3.5) / 24.5 * 100),
+        "02. Top-1% Wealth Concentration": clip100((r["top1_wealth"] - 20.0) / 22.0 * 100),
+        "03. Education Quality Deficit": clip100((95.0 - r["edu_mix"]) / 40.0 * 100),
+        "04. Public Social Spend Deficit": clip100((18.0 - r["social_spend_gdp"]) / 12.0 * 100),
+        "05. Transit & Infrastructure Deficit": clip100((95.0 - r["infra_transit"]) / 45.0 * 100),
+        "06. Daily Liveability Deficit": clip100((95.0 - r["liveability"]) / 45.0 * 100),
+        "07. Rule of Law & Anti-Corruption Deficit": clip100((95.0 - r["rule_of_law"]) / 60.0 * 100),
+        "08. Judicial Docket Backlog": clip100((r["judicial_backlog"] - 10.0) / 75.0 * 100),
+        "09. Civil Unrest & Street Friction": clip100((r["civil_unrest"] - 5.0) / 65.0 * 100),
+        "10. Reactive Policing Overhead": clip100((r["police_overhead"] - 15.0) / 55.0 * 100),
+        "11. Military Crowding-Out Load": clip100((r["military_gdp"] - 0.8) / 4.7 * 100),
+        "12. Ruling Tenure Rigidity": clip100((r["ruling_tenure_yrs"] - 4.0) / 46.0 * 100),
+        "13. Dynastic / Concentrated Power": clip100((r["dynastic_concentration"] - 12.0) / 68.0 * 100),
+        "14. Population Scale Coordination Load": clip100(np.log10(max(1.0, r["pop_millions"])) / np.log10(1450.0) * 100),
+        "15. Religious & Ethnic Pluralism Load": clip100(r["diversity_index"]),
+        "16. Happy Family Cohesion Deficit": clip100((90.0 - r["happy_family"]) / 28.0 * 100),
+        "17. Organic Societal Empathy Deficit": clip100((90.0 - r["organic_empathy"]) / 32.0 * 100),
+        "18. Civilian Firearm Saturation": clip100((r["firearms_per_100"] - 3.0) / 57.0 * 100),
+        "19. Citizen Leadership Discernment Deficit": clip100((90.0 - r["citizen_discernment"]) / 40.0 * 100),
+        "20. Ecological Peace Buffer Deficit": clip100((95.0 - r["eco_buffer"]) / 40.0 * 100),
+        "21. Media Independence & Press Access Deficit": clip100((95.0 - r["media_independence"]) / 80.0 * 100),
+        "22. Parliamentary Deliberation Deficit": clip100((95.0 - r["legislative_quality"]) / 75.0 * 100),
+        "23. Electoral & Regulatory Autonomy Deficit": clip100((95.0 - r["electoral_autonomy"]) / 80.0 * 100),
+        "24. State Asset & Crony Concentration": clip100((r["crony_concentration"] - 14.0) / 66.0 * 100),
+        "25. Second-Tier Leadership Depth Deficit": clip100((92.0 - r["second_tier_depth"]) / 57.0 * 100),
+        "26. Leadership Public Discourse Polarization": clip100((92.0 - r["discourse_quality"]) / 62.0 * 100),
+    }
+
+    actionable = {k: v for k, v in channels.items() if not k.startswith(("14.", "15."))}
+    sorted_bn = sorted(actionable.items(), key=lambda x: x[1], reverse=True)
+    mean_strain = round(float(np.mean(list(actionable.values()))), 1)
+    flow_score = round(100.0 - mean_strain, 1)
+
+    boundary_load = round(
+        (channels["14. Population Scale Coordination Load"] + channels["15. Religious & Ethnic Pluralism Load"]) / 2.0, 1
+    )
+    scale_adj_score = round(flow_score + 0.20 * boundary_load, 1)
+
+    formal_mean = np.mean([
+        channels["05. Transit & Infrastructure Deficit"],
+        channels["06. Daily Liveability Deficit"],
+        channels["07. Rule of Law & Anti-Corruption Deficit"],
+    ])
+    accountability_mean = np.mean([
+        channels["21. Media Independence & Press Access Deficit"],
+        channels["22. Parliamentary Deliberation Deficit"],
+        channels["23. Electoral & Regulatory Autonomy Deficit"],
+        channels["24. State Asset & Crony Concentration"],
+        channels["26. Leadership Public Discourse Polarization"],
+    ])
+    defacto_drift = round(max(0.0, accountability_mean - formal_mean), 1)
+
+    mirrors = {
+        "1. Empowerment vs. Dependency (Rights vs. Handouts)": round(
+            100.0 - np.mean([
+                channels["01. Poverty & Deprivation Load"],
+                channels["03. Education Quality Deficit"],
+                channels["04. Public Social Spend Deficit"],
+                channels["07. Rule of Law & Anti-Corruption Deficit"],
+            ]), 1
+        ),
+        "2. Freedom to Follow Curiosity (TU Delft Opportunity)": round(
+            100.0 - np.mean([
