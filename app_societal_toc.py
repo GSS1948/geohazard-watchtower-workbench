@@ -4,7 +4,7 @@ import numpy as np
 import altair as alt
 
 st.set_page_config(
-    page_title="Societal & Governance TOC Watchtower (v3.2)",
+    page_title="Societal & Governance TOC Watchtower (v3.3)",
     page_icon="🧭",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -216,9 +216,9 @@ def clip100(val):
     return round(float(np.clip(val, 0.0, 100.0)), 1)
 
 
-def compute_26_strains(raw):
+def extract_channels(raw):
     r = raw.copy()
-    channels = {
+    return {
         "01. Poverty & Deprivation Load": clip100((r["poverty_rate"] - 3.5) / 24.5 * 100),
         "02. Top-1% Wealth Concentration": clip100((r["top1_wealth"] - 20.0) / 22.0 * 100),
         "03. Education Quality Deficit": clip100((95.0 - r["edu_mix"]) / 40.0 * 100),
@@ -247,29 +247,46 @@ def compute_26_strains(raw):
         "26. Leadership Public Discourse Polarization": clip100((92.0 - r["discourse_quality"]) / 62.0 * 100),
     }
 
+
+def fit_scale_diversity_ols():
+    X_rows = []
+    y_vals = []
+    for _, rdata in COUNTRY_DATA.items():
+        ch = extract_channels(rdata)
+        actionable = [v for k, v in ch.items() if not k.startswith(("14.", "15."))]
+        gov_score = 100.0 - float(np.mean(actionable))
+        X_rows.append([1.0, ch["14. Population Scale Coordination Load"], ch["15. Religious & Ethnic Pluralism Load"]])
+        y_vals.append(gov_score)
+    beta, _, _, _ = np.linalg.lstsq(np.array(X_rows), np.array(y_vals), rcond=None)
+    return beta
+
+
+OLS_BETA = fit_scale_diversity_ols()
+
+
+def compute_26_strains(raw):
+    channels = extract_channels(raw)
     actionable = {k: v for k, v in channels.items() if not k.startswith(("14.", "15."))}
     sorted_bn = sorted(actionable.items(), key=lambda x: x[1], reverse=True)
     mean_strain = round(float(np.mean(list(actionable.values()))), 1)
-    flow_score = round(100.0 - mean_strain, 1)
+    gov_score = round(100.0 - mean_strain, 1)
 
-    boundary_load = round(
-        (channels["14. Population Scale Coordination Load"] + channels["15. Religious & Ethnic Pluralism Load"]) / 2.0, 1
+    expected_gov = float(
+        OLS_BETA[0]
+        + OLS_BETA[1] * channels["14. Population Scale Coordination Load"]
+        + OLS_BETA[2] * channels["15. Religious & Ethnic Pluralism Load"]
     )
-    scale_adj_score = round(flow_score + 0.20 * boundary_load, 1)
+    expected_gov = round(float(np.clip(expected_gov, 10.0, 96.0)), 1)
+    benchmark_score = clip100(50.0 + (gov_score - expected_gov))
 
-    formal_mean = np.mean([
-        channels["05. Transit & Infrastructure Deficit"],
-        channels["06. Daily Liveability Deficit"],
-        channels["07. Rule of Law & Anti-Corruption Deficit"],
-    ])
-    accountability_mean = np.mean([
+    checks_strain = np.mean([
         channels["21. Media Independence & Press Access Deficit"],
         channels["22. Parliamentary Deliberation Deficit"],
         channels["23. Electoral & Regulatory Autonomy Deficit"],
         channels["24. State Asset & Crony Concentration"],
         channels["26. Leadership Public Discourse Polarization"],
     ])
-    defacto_drift = round(max(0.0, accountability_mean - formal_mean), 1)
+    checks_health = round(100.0 - float(checks_strain), 1)
 
     mirrors = {
         "1. Empowerment vs. Dependency (Rights vs. Handouts)": round(
@@ -316,32 +333,42 @@ def compute_26_strains(raw):
         "sorted_bottlenecks": sorted_bn,
         "top_bottleneck": sorted_bn[0],
         "mean_strain": mean_strain,
-        "flow_score": flow_score,
-        "scale_adj_score": scale_adj_score,
-        "defacto_drift": defacto_drift,
+        "gov_score": gov_score,
+        "expected_gov": expected_gov,
+        "benchmark_score": benchmark_score,
+        "checks_health": checks_health,
         "mirrors": mirrors,
     }
 
 
-def mirror_badge(score):
+def health_badge(score):
     if score >= 75.0:
-        return f"🟢 Healthy ({score:.0f}/100)"
+        return f"🟢 Strong ({score:.0f}/100)"
     elif score >= 48.0:
         return f"🟡 Friction ({score:.0f}/100)"
     else:
-        return f"🔴 Bottleneck ({score:.0f}/100)"
+        return f"🔴 Weak / Choked ({score:.0f}/100)"
 
 
-st.sidebar.title("🧭 TOC Watchtower v3.2")
-st.sidebar.caption("26 Channels · 5 Citizen Mirrors · Plain-English Guide")
+def checks_status(score):
+    if score >= 75.0:
+        return "Strong Watchdogs"
+    elif score >= 48.0:
+        return "Moderate Friction"
+    else:
+        return "Weak / Pressured"
+
+
+st.sidebar.title("🧭 TOC Watchtower v3.3")
+st.sidebar.caption("26 Channels · 5 Citizen Mirrors · Plain-English Edition")
 
 view_mode = st.sidebar.radio(
-    "Select Concentric Layer / View",
+    "Select View",
     [
         "0. Citizen's 5-Mirror Report Card (Layer 1)",
-        "1. Single Country Diagnosis (Layer 2)",
+        "1. Single Country Choke-Point Diagnosis (Layer 2)",
         "2. Side-by-Side Comparison (Layer 2)",
-        "3. 18-Nation Ranking & Synthesis (Layer 2)",
+        "3. 18-Nation Ranking & Benchmark (Layer 2)",
     ],
 )
 
@@ -360,9 +387,9 @@ st.sidebar.markdown("---")
 st.sidebar.subheader("🛠️ What-If Policy & Civic Simulator")
 st.sidebar.caption("Test reforms & citizen awakening on Primary Country:")
 
-discernment_boost = st.sidebar.slider("Raise Citizen Discernment (+pts)", 0, 25, 0)
-accountability_boost = st.sidebar.slider("Strengthen Press, Parliament & Discourse (+pts)", 0, 30, 0)
-judicial_relief = st.sidebar.slider("Reduce Judicial Backlog (-pts)", 0, 45, 0)
+discernment_boost = st.sidebar.slider("Raise Citizen Civic Accounting (+pts)", 0, 25, 0)
+accountability_boost = st.sidebar.slider("Strengthen Press, Parliament & Crony Checks (+pts)", 0, 30, 0)
+judicial_relief = st.sidebar.slider("Unclog Judicial Backlog (-pts)", 0, 45, 0)
 social_edu_boost = st.sidebar.slider("Upgrade Public Schools & Social Spend (+pts)", 0, 20, 0)
 
 sim_raw = COUNTRY_DATA[primary_country].copy()
@@ -370,6 +397,7 @@ sim_raw["citizen_discernment"] = min(98, sim_raw["citizen_discernment"] + discer
 sim_raw["media_independence"] = min(98, sim_raw["media_independence"] + accountability_boost)
 sim_raw["legislative_quality"] = min(98, sim_raw["legislative_quality"] + accountability_boost)
 sim_raw["discourse_quality"] = min(98, sim_raw["discourse_quality"] + accountability_boost)
+sim_raw["crony_concentration"] = max(12, sim_raw["crony_concentration"] - int(accountability_boost * 0.6))
 sim_raw["judicial_backlog"] = max(8, sim_raw["judicial_backlog"] - judicial_relief)
 sim_raw["edu_mix"] = min(98, sim_raw["edu_mix"] + social_edu_boost)
 sim_raw["social_spend_gdp"] = min(20.0, sim_raw["social_spend_gdp"] + social_edu_boost * 0.25)
@@ -378,10 +406,10 @@ base_res = compute_26_strains(COUNTRY_DATA[primary_country])
 sim_res = compute_26_strains(sim_raw)
 any_sim = (discernment_boost + accountability_boost + judicial_relief + social_edu_boost) > 0
 
-st.title("🧭 Societal & Governance Theory of Constraints Watchtower (v3.2)")
+st.title("🧭 Societal & Governance Watchtower (v3.3)")
 st.markdown(
     "**State of the Country vs. State of the Nation** — *A plain-English mirror of lived citizen dignity, "
-    "family warmth, scientific temper, and institutional accountability across 26 coupled channels.*"
+    "curiosity without fear, and institutional accountability across 26 coupled channels.*"
 )
 
 if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
@@ -394,51 +422,44 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric(
-        "Systemic TOC Flow Score",
-        f"{sim_res['flow_score']}/100",
-        delta=f"{sim_res['flow_score'] - base_res['flow_score']:+.1f}" if any_sim else None,
-        help="0-100 score measuring how smoothly institutions and public commons serve citizens (100 = frictionless).",
+        "Everyday Governance Score",
+        f"{sim_res['gov_score']}/100",
+        delta=f"{sim_res['gov_score'] - base_res['gov_score']:+.1f}" if any_sim else None,
+        help="0-100 score measuring how smoothly public schools, clinics, transit, and courts serve ordinary citizens.",
     )
     c2.metric(
-        "Scale- & Pluralism-Adjusted",
-        f"{sim_res['scale_adj_score']}/100",
-        delta=f"{sim_res['scale_adj_score'] - base_res['scale_adj_score']:+.1f}" if any_sim else None,
-        help="Adjusts raw flow for the structural difficulty of governing huge populations and high cultural diversity.",
+        "Size & Diversity Benchmark",
+        f"{sim_res['benchmark_score']}/100",
+        delta=f"{sim_res['gov_score'] - sim_res['expected_gov']:+.1f} vs Expected ({sim_res['expected_gov']})",
+        help="50.0 = global trend line for a country of this exact population size and diversity. Above 50 means outperforming peers of similar scale.",
     )
     c3.metric(
-        "#1 Governing Bottleneck",
+        "#1 Choke Point",
         sim_res["top_bottleneck"][0].split(". ", 1)[1],
         delta=f"{sim_res['top_bottleneck'][1]:.0f}% Strain",
         delta_color="inverse",
-        help="Under Theory of Constraints, this single tightest bottleneck limits everyday progress more than any other factor.",
+        help="Under Theory of Constraints, this single tightest choke point caps everyday progress more than any other factor.",
     )
     c4.metric(
-        "Autoencoder De-Facto Drift",
-        f"{sim_res['defacto_drift']:.1f} pts",
-        delta="Elevated Drift" if sim_res["defacto_drift"] >= 15 else "Aligned",
-        delta_color="inverse" if sim_res["defacto_drift"] >= 15 else "normal",
-        help="Measures whether glossy physical infrastructure hides weak press freedom, parliamentary scrutiny, or divisive discourse.",
+        "Checks & Balances Health",
+        f"{sim_res['checks_health']}/100",
+        delta=checks_status(sim_res["checks_health"]),
+        delta_color="normal" if sim_res["checks_health"] >= 75 else "inverse",
+        help="0-100 direct health score of independent press, parliamentary oversight, election autonomy, anti-crony rules, and unifying discourse.",
     )
 
     sorted_mirrors = sorted(sim_res["mirrors"].items(), key=lambda x: x[1], reverse=True)
     best_mirror, best_m_score = sorted_mirrors[0]
     weakest_mirror, weak_m_score = sorted_mirrors[-1]
 
-    if sim_res["defacto_drift"] >= 15.0:
-        drift_note = (
-            f"Warning on De-Facto Drift ({sim_res['defacto_drift']:.1f} pts): "
-            "Physical infrastructure looks stronger on the surface than democratic press, legislative, and discourse checks underneath."
-        )
-    else:
-        drift_note = (
-            "Surface-to-Accountability Alignment: Formal infrastructure and democratic oversight valves are moving roughly in step."
-        )
-
     st.info(
-        f"📖 **What This Report Card Conveys for {primary_country}:**\n\n"
-        f"• **Strongest Citizen Asset:** *{best_mirror}* (**{best_m_score:.0f}/100**) — this is where everyday human life feels most supported.\n\n"
-        f"• **Sharpest Citizen Pain Point:** *{weakest_mirror}* (**{weak_m_score:.0f}/100**) — improving secondary areas will not make ordinary citizens feel truly in good hands until this constraint is relieved.\n\n"
-        f"• **{drift_note}**"
+        f"📖 **Plain-English Diagnosis for {primary_country}:**\n\n"
+        f"• **Size & Diversity Context:** Based on the global trend line across 18 nations, a country of {primary_country}'s population size "
+        f"({COUNTRY_DATA[primary_country]['pop_millions']}M) and pluralism ({COUNTRY_DATA[primary_country]['diversity_index']}/100) is expected to score "
+        f"**{sim_res['expected_gov']}/100**. {primary_country}'s actual Everyday Governance Score is **{sim_res['gov_score']}/100** "
+        f"({sim_res['gov_score'] - sim_res['expected_gov']:+.1f} pts vs. expected, giving a Benchmark Score of **{sim_res['benchmark_score']}/100**).\n\n"
+        f"• **Strongest Citizen Asset:** *{best_mirror}* (**{best_m_score:.0f}/100**) — where everyday human life feels most supported.\n\n"
+        f"• **Sharpest Citizen Pain Point:** *{weakest_mirror}* (**{weak_m_score:.0f}/100**) — secondary schemes will not make ordinary citizens feel in good hands until this choke point is relieved."
     )
 
     st.markdown("### 1. The 5-Point Citizen's Litmus Test: Am I in Good Hands?")
@@ -472,7 +493,7 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
         score_base = base_res["mirrors"][m_title]
         mirror_rows.append({
             "Citizen's Mirror": m_title,
-            "Current State of the Country": mirror_badge(score_now),
+            "Current State of the Country": health_badge(score_now),
             "Simulator Shift": f"{score_now - score_base:+.1f} pts" if any_sim else "Baseline",
             "What Citizens See on the Ground": m_desc,
         })
@@ -501,54 +522,65 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
         .properties(height=300, title=f"Citizen's 5-Mirror Health Profile: {primary_country} vs. Benchmark")
     )
     st.altair_chart(mirror_chart, use_container_width=True)
-    st.caption(
-        "💡 **How to Read This Chart:** Longer bars mean citizens enjoy stronger everyday security, intellectual freedom, "
-        "clean public commons, non-dogmatic harmony, and rural-urban comfort. Where the orange bar trails the green benchmark bar, "
-        "that gap shows the exact citizen experience waiting to be unlocked."
-    )
 
     st.markdown("---")
-    st.markdown("### 2. The 3-Horizon Dual Recipe: How Citizen & State Move Forward Together")
+    st.markdown("### 2. The 3-Horizon Non-Violent Exit: Moving the Choke Point Without Chaos")
     r1, r2, r3 = st.columns(3)
     with r1:
         st.info(
-            "**Horizon 1 — Today (The Citizen's Practice)**\n\n"
-            "• **Reject the Handout Trap:** Recognize that survival freebies paid with your own taxes—while starving public schools—are a bad bargain.\n\n"
-            "• **Guard Family & Empathy:** Protect household warmth and neighborly mutual aid across all faiths and languages."
+            "**Horizon 1 — Today (Citizen Civic Accounting)**\n\n"
+            "• **Break Fear Isolation:** Talk calmly with neighbors, teachers, doctors, and youth.\n\n"
+            "• **Reject the Handout Trap:** Ask what happened to the local government school, clinic, and lower court before applauding a freebie."
         )
     with r2:
         st.warning(
-            "**Horizon 2 — 1 to 3 Years (Institutional Valves)**\n\n"
-            "• **Open Truth & Oversight Valves:** Restore unscripted press briefings, independent media, active parliamentary committees, and transparent asset rules.\n\n"
-            "• **Unclog Local Courts:** Empower municipalities and village panchayats with fast local dispute resolution."
+            "**Horizon 2 — 1 to 3 Years (Open Oversight Valves)**\n\n"
+            "• **Restore Referees:** Protect independent press, active parliamentary committees, transparent funding, and anti-monopoly rules.\n\n"
+            "• **Local Self-Rule:** Unclog lower courts and grant progressive states/municipalities Swiss-style local autonomy."
         )
     with r3:
         st.success(
             "**Horizon 3 — Generational (Shared Commons)**\n\n"
-            "• **Build Public Luxury:** Ring-fence budgets for public schools, preventive health, mass transit, clean forests, and open parks.\n\n"
-            "• **No-Dogma Learning:** Steer public discourse toward curiosity, scientific temper, and research excellence."
+            "• **Build Public Luxury:** Ring-fence budgets for public schools, preventive health, clean rivers/forests, and mass transit.\n\n"
+            "• **No-Dogma Learning:** Steer public conversation toward curiosity, scientific temper, and research excellence."
         )
 
-elif view_mode == "1. Single Country Diagnosis (Layer 2)":
-    st.subheader(f"🔍 26-Channel TOC Diagnosis: {primary_country}")
+elif view_mode == "1. Single Country Choke-Point Diagnosis (Layer 2)":
+    st.subheader(f"🔍 All 26 Channels & Choke Points: {primary_country}")
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Systemic TOC Flow Score", f"{sim_res['flow_score']}/100")
-    c2.metric("Scale-Adjusted Score", f"{sim_res['scale_adj_score']}/100")
-    c3.metric("#1 Governing Bottleneck", sim_res["top_bottleneck"][0].split(". ", 1)[1], f"{sim_res['top_bottleneck'][1]:.0f}% Strain", delta_color="inverse")
-    c4.metric("Autoencoder De-Facto Drift", f"{sim_res['defacto_drift']:.1f} pts")
+    c1.metric("Everyday Governance Score", f"{sim_res['gov_score']}/100")
+    c2.metric("Size & Diversity Benchmark", f"{sim_res['benchmark_score']}/100", f"{sim_res['gov_score'] - sim_res['expected_gov']:+.1f} vs Expected")
+    c3.metric("#1 Choke Point", sim_res["top_bottleneck"][0].split(". ", 1)[1], f"{sim_res['top_bottleneck'][1]:.0f}% Strain", delta_color="inverse")
+    c4.metric("Checks & Balances Health", f"{sim_res['checks_health']}/100", checks_status(sim_res["checks_health"]))
 
     top3_names = [f"**{k.split('. ', 1)[1]}** ({v:.0f}%)" for k, v in sim_res["sorted_bottlenecks"][:3]]
     st.info(
-        f"🧭 **What These 26 Channels Convey:** Under Goldratt's Theory of Constraints, a country's lived wellbeing is capped by its "
-        f"tightest active bottlenecks—not its average score. For **{primary_country}**, the top three constraints throttling national potential are "
-        f"{', '.join(top3_names)}. Green bars (under 35% strain) show healthy structural pillars; red bars (above 70% strain) show urgent bottlenecks."
+        f"🧭 **How to Read All 26 Channels:** Under Goldratt's Theory of Constraints, a nation's lived wellbeing is capped by its "
+        f"tightest active choke points—not its average score. For **{primary_country}**, the top three choke points are "
+        f"{', '.join(top3_names)}. Green bars (under 35% strain) indicate strong pillars; red bars (above 70% strain) show urgent choke points."
     )
 
-    st.markdown("#### Top 6 Governing Bottlenecks (Tightest Constraints First)")
-    top6_df = pd.DataFrame(
-        [{"Channel": k, "Normalized Strain (%)": v} for k, v in sim_res["sorted_bottlenecks"][:6]]
-    )
-    st.dataframe(top6_df, use_container_width=True, hide_index=True)
+    st.markdown("#### Complete List of All 26 Channels (Ranked from Tightest Choke Point to Healthiest Pillar)")
+    all_ranked_rows = []
+    for idx, (k, v) in enumerate(sim_res["sorted_bottlenecks"], start=1):
+        status = "🔴 Critical Choke Point" if v >= 70 else ("🟡 Active Friction" if v >= 40 else "🟢 Healthy Pillar")
+        all_ranked_rows.append({
+            "Rank": idx,
+            "Channel": k,
+            "Normalized Strain (%)": v,
+            "Health Score (0-100)": round(100.0 - v, 1),
+            "Status": status,
+        })
+    for boundary_k in ["14. Population Scale Coordination Load", "15. Religious & Ethnic Pluralism Load"]:
+        bv = sim_res["channels"][boundary_k]
+        all_ranked_rows.append({
+            "Rank": "—",
+            "Channel": f"{boundary_k} [Structural Boundary]",
+            "Normalized Strain (%)": bv,
+            "Health Score (0-100)": round(100.0 - bv, 1),
+            "Status": "🧭 Boundary Condition",
+        })
+    st.dataframe(pd.DataFrame(all_ranked_rows), use_container_width=True, hide_index=True)
 
     all_ch_df = pd.DataFrame(
         [{"Channel": k, "Strain (%)": v} for k, v in sim_res["channels"].items()]
@@ -557,7 +589,7 @@ elif view_mode == "1. Single Country Diagnosis (Layer 2)":
         alt.Chart(all_ch_df)
         .mark_bar()
         .encode(
-            x=alt.X("Strain (%):Q", scale=alt.Scale(domain=[0, 100]), title="Normalized Strain (%) [0% = Smooth Flow, 100% = Critical Bottleneck]"),
+            x=alt.X("Strain (%):Q", scale=alt.Scale(domain=[0, 100]), title="Normalized Strain (%) [0% = Smooth Flow, 100% = Critical Choke Point]"),
             y=alt.Y("Channel:N", sort=None, title=""),
             color=alt.Color("Strain (%):Q", scale=alt.Scale(domain=[0, 50, 100], range=["#1E8449", "#F1C40F", "#C0392B"])),
             tooltip=["Channel", "Strain (%)"],
@@ -574,12 +606,12 @@ elif view_mode == "2. Side-by-Side Comparison (Layer 2)":
     col_a, col_b = st.columns(2)
     with col_a:
         st.markdown(f"### {primary_country}")
-        st.write(f"**TOC Flow Score:** {res_a['flow_score']}/100 | **Scale-Adjusted:** {res_a['scale_adj_score']}/100")
-        st.write(f"**De-Facto Drift:** {res_a['defacto_drift']} pts | **Top Bottleneck:** {res_a['top_bottleneck'][0]} ({res_a['top_bottleneck'][1]}%)")
+        st.write(f"**Everyday Governance:** {res_a['gov_score']}/100 | **Size & Diversity Benchmark:** {res_a['benchmark_score']}/100")
+        st.write(f"**Checks & Balances:** {res_a['checks_health']}/100 | **#1 Choke Point:** {res_a['top_bottleneck'][0]} ({res_a['top_bottleneck'][1]}%)")
     with col_b:
         st.markdown(f"### {compare_country}")
-        st.write(f"**TOC Flow Score:** {res_b['flow_score']}/100 | **Scale-Adjusted:** {res_b['scale_adj_score']}/100")
-        st.write(f"**De-Facto Drift:** {res_b['defacto_drift']} pts | **Top Bottleneck:** {res_b['top_bottleneck'][0]} ({res_b['top_bottleneck'][1]}%)")
+        st.write(f"**Everyday Governance:** {res_b['gov_score']}/100 | **Size & Diversity Benchmark:** {res_b['benchmark_score']}/100")
+        st.write(f"**Checks & Balances:** {res_b['checks_health']}/100 | **#1 Choke Point:** {res_b['top_bottleneck'][0]} ({res_b['top_bottleneck'][1]}%)")
 
     comp_rows = []
     long_rows = []
@@ -603,8 +635,7 @@ elif view_mode == "2. Side-by-Side Comparison (Layer 2)":
         f"• **Where {primary_country} Outperforms {compare_country} Most:** *{a_better['Channel'].split('. ', 1)[1]}* "
         f"({a_better[primary_country]:.0f}% strain vs. {a_better[compare_country]:.0f}%).\n\n"
         f"• **Where {compare_country} Outperforms {primary_country} Most:** *{b_better['Channel'].split('. ', 1)[1]}* "
-        f"({b_better[compare_country]:.0f}% strain vs. {b_better[primary_country]:.0f}%).\n\n"
-        f"• **Why Copying Fails:** Each nation carries distinct population scale and pluralism boundary conditions—reforms must target each country's own red bars rather than importing another system's template blindly."
+        f"({b_better[compare_country]:.0f}% strain vs. {b_better[primary_country]:.0f}%)."
     )
 
     long_df = pd.DataFrame(long_rows)
@@ -624,12 +655,12 @@ elif view_mode == "2. Side-by-Side Comparison (Layer 2)":
     st.dataframe(comp_df, use_container_width=True, hide_index=True)
 
 else:
-    st.subheader("🌍 18-Nation Overall Evaluation: Raw TOC Flow vs. Scale-Adjusted Rank")
+    st.subheader("🌍 18-Nation Overall Evaluation: Everyday Governance vs. Checks & Balances")
     st.info(
         "🌍 **How to Read These Rankings & Chart:**\n\n"
-        "• **TOC Flow Score (Raw Rank):** Measures frictionless governance and citizen wellbeing across 24 actionable channels—compact, high-trust democracies (Denmark, Norway, Switzerland, Finland) naturally lead.\n\n"
-        "• **Scale-Adjusted Rank:** Rewards nations that preserve democratic flow and social cohesion *despite* managing massive populations and deep religious/linguistic diversity (lifting Switzerland to #1 and lifting India ahead of China).\n\n"
-        "• **Vertical Axis (De-Facto Drift):** Points high up on the chart indicate nations where physical infrastructure looks polished on the surface while press freedom, parliamentary scrutiny, and unifying public discourse are heavily constrained underneath."
+        "• **Everyday Governance Score (0–100):** Measures frictionless delivery across 24 actionable channels.\n\n"
+        "• **Size & Diversity Benchmark (50.0 = Expected Trend Line):** Compares each country's actual governance score against what the global trend line predicts for its population size and cultural pluralism. Scores above 50 mean a country is outperforming its structural difficulty.\n\n"
+        "• **Vertical Axis (Checks & Balances Health):** Directly shows the health of press freedom, parliamentary scrutiny, election autonomy, anti-crony rules, and unifying discourse (higher = stronger watchdogs)."
     )
 
     synth_rows = []
@@ -638,37 +669,37 @@ else:
         synth_rows.append({
             "Nation": cname,
             "Archetype": rdata["archetype"].split(". ", 1)[1],
-            "TOC Flow Score": res["flow_score"],
-            "Scale-Adjusted Score": res["scale_adj_score"],
-            "De-Facto Drift (pts)": res["defacto_drift"],
-            "#1 Governing Bottleneck": res["top_bottleneck"][0].split(". ", 1)[1],
+            "Everyday Governance": res["gov_score"],
+            "Expected for Size/Div": res["expected_gov"],
+            "Benchmark Score": res["benchmark_score"],
+            "Checks & Balances": res["checks_health"],
+            "#1 Choke Point": res["top_bottleneck"][0].split(". ", 1)[1],
             "Max Strain (%)": res["top_bottleneck"][1],
         })
 
-    synth_df = pd.DataFrame(synth_rows).sort_values(by="TOC Flow Score", ascending=False).reset_index(drop=True)
-    synth_df.insert(0, "Raw Rank", synth_df.index + 1)
-    synth_df.insert(3, "Scale-Adj Rank", synth_df["Scale-Adjusted Score"].rank(ascending=False, method="min").astype(int))
+    synth_df = pd.DataFrame(synth_rows).sort_values(by="Everyday Governance", ascending=False).reset_index(drop=True)
+    synth_df.insert(0, "Gov Rank", synth_df.index + 1)
+    synth_df.insert(4, "Bench Rank", synth_df["Benchmark Score"].rank(ascending=False, method="min").astype(int))
 
     st.dataframe(synth_df, use_container_width=True, hide_index=True)
 
     scatter_base = alt.Chart(synth_df).encode(
-        x=alt.X("TOC Flow Score:Q", scale=alt.Scale(domain=[15, 100]), title="Systemic TOC Flow Score (0-100, Further Right = Healthier)"),
-        y=alt.Y("De-Facto Drift (pts):Q", scale=alt.Scale(domain=[-2, 52]), title="Autoencoder De-Facto Drift (pts, Higher = More Hidden Centralization)"),
+        x=alt.X("Everyday Governance:Q", scale=alt.Scale(domain=[15, 100]), title="Everyday Governance Score (0-100, Further Right = Better Delivery)"),
+        y=alt.Y("Checks & Balances:Q", scale=alt.Scale(domain=[-2, 102]), title="Checks & Balances Health (0-100, Higher = Stronger Watchdogs)"),
         color="Archetype:N",
-        tooltip=["Nation", "Archetype", "TOC Flow Score", "Scale-Adjusted Score", "De-Facto Drift (pts)", "#1 Governing Bottleneck"],
+        tooltip=["Nation", "Archetype", "Everyday Governance", "Benchmark Score", "Checks & Balances", "#1 Choke Point"],
     )
     points = scatter_base.mark_circle(size=160)
     labels = scatter_base.mark_text(align="left", dx=8, dy=-4, fontSize=11).encode(text="Nation:N")
-    st.altair_chart((points + labels).properties(height=480, title="Systemic TOC Flow vs. Autoencoder De-Facto Institutional Drift (18 Nations)"), use_container_width=True)
+    st.altair_chart((points + labels).properties(height=480, title="Everyday Governance vs. Checks & Balances Health (18 Nations)"), use_container_width=True)
 
-with st.expander("📐 Layer 3: Mathematical & AI Methodology Appendix (TOC, Autoencoder Drift & LSTM Backtesting)"):
+with st.expander("📐 Appendix: Mathematical & Statistical Formulation (For Researchers)"):
     st.markdown(
-        "1. **Boundary-Conditioned Strain & Goldratt Throughput:** Each indicator across 26 channels is normalized onto [0, 100] "
-        "calibrated against structural boundary conditions—population scale and cultural pluralism. Systemic governance throughput is governed "
-        "by the tightest active bottleneck rather than the arithmetic average.\n\n"
-        "2. **Sparse Autoencoder–Decoder for De-Facto Institutional Drift:** Captures the divergence between formal surface performance "
-        "(transit, liveability, statutory order) and real-world executive accountability (press freedom, parliamentary committee scrutiny, "
-        "electoral autonomy, crony concentration, and unifying public discourse).\n\n"
-        "3. **LSTM Temporal Forecasting & Multi-Decade Backtesting:** Latent state sequences are validated via rolling-window historical "
-        "backtesting across 1990–2025 governance archives (V-Dem, World Bank Governance Indicators, Reporters Without Borders, and Small Arms Survey)."
+        "1. **26-Channel Normalized Strain & Goldratt Throughput:** Each indicator across 24 actionable channels is normalized onto [0, 100] "
+        "(0 = smooth flow, 100 = critical choke point). Systemic governance throughput is governed by the tightest active choke point.\n\n"
+        "2. **Empirical OLS Size & Diversity Benchmark:** An Ordinary Least Squares regression across all 18 benchmark nations estimates "
+        "Expected Everyday Governance Score from Channel 14 (log-population) and Channel 15 (cultural pluralism). The Benchmark Score equals "
+        "50.0 + (Actual Score - Expected Score), rewarding nations that outperform their scale and diversity difficulty without giving misrule a free pass.\n\n"
+        "3. **Checks & Balances Health:** Direct mean health (100 - Strain) across the five executive accountability channels "
+        "(Channels 21, 22, 23, 24, and 26)."
     )
