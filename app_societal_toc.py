@@ -4,7 +4,7 @@ import numpy as np
 import altair as alt
 
 st.set_page_config(
-    page_title="Societal & Governance TOC Watchtower (v3.3)",
+    page_title="Societal & Governance TOC Watchtower (v3.4)",
     page_icon="🧭",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -13,6 +13,8 @@ st.set_page_config(
 COUNTRY_DATA = {
     "Norway": {
         "archetype": "I. Compact High-Trust Democracy",
+        "peer_group": "Compact High-Trust Democracies (<15M)",
+        "brics": False,
         "poverty_rate": 4.2, "top1_wealth": 21.5, "edu_mix": 90, "social_spend_gdp": 18.4,
         "infra_transit": 91, "liveability": 93, "rule_of_law": 94, "judicial_backlog": 12,
         "civil_unrest": 8, "police_overhead": 16, "military_gdp": 1.7, "ruling_tenure_yrs": 4,
@@ -24,6 +26,8 @@ COUNTRY_DATA = {
     },
     "Finland": {
         "archetype": "I. Compact High-Trust Democracy",
+        "peer_group": "Compact High-Trust Democracies (<15M)",
+        "brics": False,
         "poverty_rate": 4.5, "top1_wealth": 22.0, "edu_mix": 92, "social_spend_gdp": 17.9,
         "infra_transit": 89, "liveability": 92, "rule_of_law": 93, "judicial_backlog": 14,
         "civil_unrest": 9, "police_overhead": 15, "military_gdp": 2.4, "ruling_tenure_yrs": 3,
@@ -35,6 +39,8 @@ COUNTRY_DATA = {
     },
     "Denmark": {
         "archetype": "I. Compact High-Trust Democracy",
+        "peer_group": "Compact High-Trust Democracies (<15M)",
+        "brics": False,
         "poverty_rate": 4.8, "top1_wealth": 23.1, "edu_mix": 90, "social_spend_gdp": 18.1,
         "infra_transit": 92, "liveability": 93, "rule_of_law": 95, "judicial_backlog": 13,
         "civil_unrest": 10, "police_overhead": 16, "military_gdp": 2.0, "ruling_tenure_yrs": 5,
@@ -46,6 +52,8 @@ COUNTRY_DATA = {
     },
     "Switzerland": {
         "archetype": "I. Compact High-Trust Democracy",
+        "peer_group": "Compact High-Trust Democracies (<15M)",
+        "brics": False,
         "poverty_rate": 5.1, "top1_wealth": 26.5, "edu_mix": 91, "social_spend_gdp": 15.6,
         "infra_transit": 95, "liveability": 94, "rule_of_law": 92, "judicial_backlog": 15,
         "civil_unrest": 7, "police_overhead": 17, "military_gdp": 0.8, "ruling_tenure_yrs": 1,
@@ -55,8 +63,23 @@ COUNTRY_DATA = {
         "media_independence": 90, "legislative_quality": 92, "electoral_autonomy": 94,
         "crony_concentration": 20, "second_tier_depth": 91, "discourse_quality": 89,
     },
+    "Bhutan": {
+        "archetype": "I. Compact High-Trust Democracy",
+        "peer_group": "Compact High-Trust Democracies (<15M)",
+        "brics": False,
+        "poverty_rate": 9.2, "top1_wealth": 25.0, "edu_mix": 72, "social_spend_gdp": 13.5,
+        "infra_transit": 68, "liveability": 79, "rule_of_law": 74, "judicial_backlog": 24,
+        "civil_unrest": 8, "police_overhead": 18, "military_gdp": 0.5, "ruling_tenure_yrs": 3,
+        "dynastic_concentration": 28, "pop_millions": 0.8, "diversity_index": 34,
+        "happy_family": 86, "organic_empathy": 87, "firearms_per_100": 0.8,
+        "citizen_discernment": 78, "eco_buffer": 95,
+        "media_independence": 70, "legislative_quality": 74, "electoral_autonomy": 82,
+        "crony_concentration": 26, "second_tier_depth": 72, "discourse_quality": 85,
+    },
     "Singapore": {
         "archetype": "IV. Technocratic City-State",
+        "peer_group": "Compact High-Trust Democracies (<15M)",
+        "brics": False,
         "poverty_rate": 4.0, "top1_wealth": 29.0, "edu_mix": 93, "social_spend_gdp": 11.2,
         "infra_transit": 96, "liveability": 90, "rule_of_law": 91, "judicial_backlog": 11,
         "civil_unrest": 5, "police_overhead": 24, "military_gdp": 2.8, "ruling_tenure_yrs": 60,
@@ -68,6 +91,8 @@ COUNTRY_DATA = {
     },
     "Japan": {
         "archetype": "V. Mature High-Cohesion Industrial State",
+        "peer_group": "Mature Industrial States (40M-130M)",
+        "brics": False,
         "poverty_rate": 7.8, "top1_wealth": 24.5, "edu_mix": 89, "social_spend_gdp": 16.2,
         "infra_transit": 95, "liveability": 89, "rule_of_law": 88, "judicial_backlog": 22,
         "civil_unrest": 6, "police_overhead": 18, "military_gdp": 1.4, "ruling_tenure_yrs": 12,
@@ -79,6 +104,8 @@ COUNTRY_DATA = {
     },
     "South Korea": {
         "archetype": "V. Mature High-Cohesion Industrial State",
+        "peer_group": "Mature Industrial States (40M-130M)",
+        "brics": False,
         "poverty_rate": 8.5, "top1_wealth": 28.2, "edu_mix": 91, "social_spend_gdp": 13.8,
         "infra_transit": 93, "liveability": 85, "rule_of_law": 83, "judicial_backlog": 28,
         "civil_unrest": 24, "police_overhead": 22, "military_gdp": 2.7, "ruling_tenure_yrs": 3,
@@ -90,6 +117,8 @@ COUNTRY_DATA = {
     },
     "Germany": {
         "archetype": "V. Mature High-Cohesion Industrial State",
+        "peer_group": "Mature Industrial States (40M-130M)",
+        "brics": False,
         "poverty_rate": 8.2, "top1_wealth": 27.8, "edu_mix": 87, "social_spend_gdp": 17.5,
         "infra_transit": 86, "liveability": 88, "rule_of_law": 89, "judicial_backlog": 26,
         "civil_unrest": 18, "police_overhead": 21, "military_gdp": 1.6, "ruling_tenure_yrs": 4,
@@ -101,6 +130,8 @@ COUNTRY_DATA = {
     },
     "United Kingdom": {
         "archetype": "V. Mature High-Cohesion Industrial State",
+        "peer_group": "Mature Industrial States (40M-130M)",
+        "brics": False,
         "poverty_rate": 10.4, "top1_wealth": 29.5, "edu_mix": 85, "social_spend_gdp": 16.4,
         "infra_transit": 81, "liveability": 83, "rule_of_law": 85, "judicial_backlog": 38,
         "civil_unrest": 26, "police_overhead": 24, "military_gdp": 2.3, "ruling_tenure_yrs": 2,
@@ -112,6 +143,8 @@ COUNTRY_DATA = {
     },
     "Canada": {
         "archetype": "V. Mature High-Cohesion Industrial State",
+        "peer_group": "Mature Industrial States (40M-130M)",
+        "brics": False,
         "poverty_rate": 8.9, "top1_wealth": 26.8, "edu_mix": 88, "social_spend_gdp": 16.0,
         "infra_transit": 82, "liveability": 88, "rule_of_law": 87, "judicial_backlog": 31,
         "civil_unrest": 16, "police_overhead": 20, "military_gdp": 1.3, "ruling_tenure_yrs": 9,
@@ -123,6 +156,8 @@ COUNTRY_DATA = {
     },
     "United States": {
         "archetype": "II. Mega-Scale Pluralistic Democracy",
+        "peer_group": "Mega-Scale & Emerging Nations (>60M)",
+        "brics": False,
         "poverty_rate": 11.5, "top1_wealth": 34.8, "edu_mix": 85, "social_spend_gdp": 14.2,
         "infra_transit": 76, "liveability": 81, "rule_of_law": 79, "judicial_backlog": 36,
         "civil_unrest": 42, "police_overhead": 35, "military_gdp": 3.4, "ruling_tenure_yrs": 4,
@@ -134,6 +169,8 @@ COUNTRY_DATA = {
     },
     "India": {
         "archetype": "II. Mega-Scale Pluralistic Democracy",
+        "peer_group": "Mega-Scale & Emerging Nations (>60M)",
+        "brics": True,
         "poverty_rate": 16.4, "top1_wealth": 40.1, "edu_mix": 65, "social_spend_gdp": 7.8,
         "infra_transit": 67, "liveability": 64, "rule_of_law": 53, "judicial_backlog": 86,
         "civil_unrest": 48, "police_overhead": 42, "military_gdp": 2.4, "ruling_tenure_yrs": 11,
@@ -145,6 +182,8 @@ COUNTRY_DATA = {
     },
     "China": {
         "archetype": "III. High-Speed Developmental State",
+        "peer_group": "Mega-Scale & Emerging Nations (>60M)",
+        "brics": True,
         "poverty_rate": 6.5, "top1_wealth": 31.2, "edu_mix": 83, "social_spend_gdp": 10.6,
         "infra_transit": 89, "liveability": 76, "rule_of_law": 50, "judicial_backlog": 38,
         "civil_unrest": 22, "police_overhead": 52, "military_gdp": 1.7, "ruling_tenure_yrs": 76,
@@ -156,6 +195,8 @@ COUNTRY_DATA = {
     },
     "Brazil": {
         "archetype": "II. Mega-Scale Pluralistic Democracy",
+        "peer_group": "Mega-Scale & Emerging Nations (>60M)",
+        "brics": True,
         "poverty_rate": 18.2, "top1_wealth": 41.8, "edu_mix": 63, "social_spend_gdp": 12.4,
         "infra_transit": 61, "liveability": 63, "rule_of_law": 52, "judicial_backlog": 74,
         "civil_unrest": 54, "police_overhead": 48, "military_gdp": 1.1, "ruling_tenure_yrs": 3,
@@ -167,6 +208,8 @@ COUNTRY_DATA = {
     },
     "South Africa": {
         "archetype": "II. Mega-Scale Pluralistic Democracy",
+        "peer_group": "Mega-Scale & Emerging Nations (>60M)",
+        "brics": True,
         "poverty_rate": 28.5, "top1_wealth": 44.0, "edu_mix": 58, "social_spend_gdp": 13.1,
         "infra_transit": 54, "liveability": 56, "rule_of_law": 55, "judicial_backlog": 64,
         "civil_unrest": 66, "police_overhead": 52, "military_gdp": 0.7, "ruling_tenure_yrs": 31,
@@ -178,6 +221,8 @@ COUNTRY_DATA = {
     },
     "Indonesia": {
         "archetype": "II. Mega-Scale Pluralistic Democracy",
+        "peer_group": "Mega-Scale & Emerging Nations (>60M)",
+        "brics": True,
         "poverty_rate": 13.8, "top1_wealth": 36.5, "edu_mix": 67, "social_spend_gdp": 8.4,
         "infra_transit": 66, "liveability": 68, "rule_of_law": 56, "judicial_backlog": 58,
         "civil_unrest": 34, "police_overhead": 36, "military_gdp": 0.8, "ruling_tenure_yrs": 2,
@@ -187,19 +232,10 @@ COUNTRY_DATA = {
         "media_independence": 61, "legislative_quality": 62, "electoral_autonomy": 70,
         "crony_concentration": 60, "second_tier_depth": 56, "discourse_quality": 68,
     },
-    "Bhutan": {
-        "archetype": "I. Compact High-Trust Democracy",
-        "poverty_rate": 9.2, "top1_wealth": 25.0, "edu_mix": 72, "social_spend_gdp": 13.5,
-        "infra_transit": 68, "liveability": 79, "rule_of_law": 74, "judicial_backlog": 24,
-        "civil_unrest": 8, "police_overhead": 18, "military_gdp": 0.5, "ruling_tenure_yrs": 3,
-        "dynastic_concentration": 28, "pop_millions": 0.8, "diversity_index": 34,
-        "happy_family": 86, "organic_empathy": 87, "firearms_per_100": 0.8,
-        "citizen_discernment": 78, "eco_buffer": 95,
-        "media_independence": 70, "legislative_quality": 74, "electoral_autonomy": 82,
-        "crony_concentration": 26, "second_tier_depth": 72, "discourse_quality": 85,
-    },
     "Russia": {
         "archetype": "VI. Centralized Security-Heavy State",
+        "peer_group": "Mega-Scale & Emerging Nations (>60M)",
+        "brics": True,
         "poverty_rate": 13.5, "top1_wealth": 47.5, "edu_mix": 79, "social_spend_gdp": 11.4,
         "infra_transit": 72, "liveability": 61, "rule_of_law": 34, "judicial_backlog": 52,
         "civil_unrest": 44, "police_overhead": 68, "military_gdp": 6.2, "ruling_tenure_yrs": 26,
@@ -209,16 +245,97 @@ COUNTRY_DATA = {
         "media_independence": 16, "legislative_quality": 20, "electoral_autonomy": 18,
         "crony_concentration": 82, "second_tier_depth": 35, "discourse_quality": 30,
     },
+    "United Arab Emirates": {
+        "archetype": "IV. Technocratic Resource-Rich Federation",
+        "peer_group": "BRICS+ & Emerging Partners",
+        "brics": True,
+        "poverty_rate": 4.2, "top1_wealth": 38.0, "edu_mix": 84, "social_spend_gdp": 10.5,
+        "infra_transit": 94, "liveability": 89, "rule_of_law": 74, "judicial_backlog": 22,
+        "civil_unrest": 6, "police_overhead": 34, "military_gdp": 5.4, "ruling_tenure_yrs": 54,
+        "dynastic_concentration": 88, "pop_millions": 10.2, "diversity_index": 76,
+        "happy_family": 81, "organic_empathy": 77, "firearms_per_100": 16.7,
+        "citizen_discernment": 68, "eco_buffer": 60,
+        "media_independence": 24, "legislative_quality": 28, "electoral_autonomy": 22,
+        "crony_concentration": 64, "second_tier_depth": 62, "discourse_quality": 64,
+    },
+    "Egypt": {
+        "archetype": "VI. Centralized Security-Heavy State",
+        "peer_group": "Mega-Scale & Emerging Nations (>60M)",
+        "brics": True,
+        "poverty_rate": 24.5, "top1_wealth": 39.5, "edu_mix": 61, "social_spend_gdp": 8.9,
+        "infra_transit": 64, "liveability": 58, "rule_of_law": 41, "judicial_backlog": 68,
+        "civil_unrest": 46, "police_overhead": 62, "military_gdp": 1.3, "ruling_tenure_yrs": 12,
+        "dynastic_concentration": 78, "pop_millions": 114.0, "diversity_index": 26,
+        "happy_family": 76, "organic_empathy": 75, "firearms_per_100": 4.1,
+        "citizen_discernment": 54, "eco_buffer": 54,
+        "media_independence": 20, "legislative_quality": 26, "electoral_autonomy": 24,
+        "crony_concentration": 74, "second_tier_depth": 42, "discourse_quality": 44,
+    },
+    "Ethiopia": {
+        "archetype": "VI. Centralized Security-Heavy State",
+        "peer_group": "Mega-Scale & Emerging Nations (>60M)",
+        "brics": True,
+        "poverty_rate": 27.0, "top1_wealth": 35.0, "edu_mix": 52, "social_spend_gdp": 6.8,
+        "infra_transit": 48, "liveability": 50, "rule_of_law": 42, "judicial_backlog": 66,
+        "civil_unrest": 74, "police_overhead": 56, "military_gdp": 2.1, "ruling_tenure_yrs": 8,
+        "dynastic_concentration": 66, "pop_millions": 129.0, "diversity_index": 86,
+        "happy_family": 74, "organic_empathy": 76, "firearms_per_100": 0.4,
+        "citizen_discernment": 56, "eco_buffer": 62,
+        "media_independence": 30, "legislative_quality": 34, "electoral_autonomy": 32,
+        "crony_concentration": 68, "second_tier_depth": 44, "discourse_quality": 40,
+    },
+    "Iran": {
+        "archetype": "VI. Centralized Security-Heavy State",
+        "peer_group": "Mega-Scale & Emerging Nations (>60M)",
+        "brics": True,
+        "poverty_rate": 21.5, "top1_wealth": 38.5, "edu_mix": 74, "social_spend_gdp": 9.4,
+        "infra_transit": 65, "liveability": 57, "rule_of_law": 36, "judicial_backlog": 62,
+        "civil_unrest": 68, "police_overhead": 70, "military_gdp": 2.6, "ruling_tenure_yrs": 46,
+        "dynastic_concentration": 86, "pop_millions": 89.0, "diversity_index": 58,
+        "happy_family": 70, "organic_empathy": 74, "firearms_per_100": 7.3,
+        "citizen_discernment": 64, "eco_buffer": 52,
+        "media_independence": 15, "legislative_quality": 24, "electoral_autonomy": 20,
+        "crony_concentration": 80, "second_tier_depth": 40, "discourse_quality": 34,
+    },
 }
+
+CHANNEL_META = [
+    ("01. Poverty & Deprivation Load", "poverty_rate", "Tier A — World Bank Poverty & Inequality Platform", "Linear: 3.5% -> 0 strain; 28.0% -> 100 strain"),
+    ("02. Top-1% Wealth Concentration", "top1_wealth", "Tier A — World Inequality Database (WID.world)", "Linear: 20.0% -> 0 strain; 42.0% -> 100 strain"),
+    ("03. Education Quality Deficit", "edu_mix", "Tier A — UNESCO / OECD PISA & Literacy Mix", "Linear: 95/100 -> 0 strain; 55/100 -> 100 strain"),
+    ("04. Public Social Spend Deficit", "social_spend_gdp", "Tier A — IMF / OECD Social Expenditure % GDP", "Linear: 18.0% GDP -> 0 strain; 6.0% -> 100 strain"),
+    ("05. Transit & Infrastructure Deficit", "infra_transit", "Tier B — World Bank Logistics & Infra Index", "Linear: 95/100 -> 0 strain; 50/100 -> 100 strain"),
+    ("06. Daily Liveability Deficit", "liveability", "Tier B — Economist / Mercer Urban Liveability", "Linear: 95/100 -> 0 strain; 50/100 -> 100 strain"),
+    ("07. Rule of Law & Anti-Corruption Deficit", "rule_of_law", "Tier B — World Justice Project (WJP) Index", "Linear: 95/100 -> 0 strain; 35/100 -> 100 strain"),
+    ("08. Judicial Docket Backlog", "judicial_backlog", "Tier A/B — National Court Registries & WJP Civil Justice", "Linear: 10/100 -> 0 strain; 85/100 -> 100 strain"),
+    ("09. Civil Unrest & Street Friction", "civil_unrest", "Tier B — ACLED Conflict & Protest Tracker", "Linear: 5/100 -> 0 strain; 70/100 -> 100 strain"),
+    ("10. Reactive Policing Overhead", "police_overhead", "Tier B — UNODC & Internal Security Burden", "Linear: 15/100 -> 0 strain; 70/100 -> 100 strain"),
+    ("11. Military Crowding-Out Load", "military_gdp", "Tier A — SIPRI Military Expenditure % GDP", "Linear: 0.8% GDP -> 0 strain; 5.5% -> 100 strain"),
+    ("12. Ruling Tenure Rigidity", "ruling_tenure_yrs", "Tier A — Constitutional & Electoral Timeline", "Linear: 4 yrs -> 0 strain; 50+ yrs -> 100 strain"),
+    ("13. Dynastic / Concentrated Power", "dynastic_concentration", "Tier B — V-Dem Executive Constraints Index", "Linear: 12/100 -> 0 strain; 80/100 -> 100 strain"),
+    ("14. Population Scale Coordination Load", "pop_millions", "Tier A — UN Population Division (Log Scale)", "Boundary: log10(Pop) / log10(1450M) * 100"),
+    ("15. Religious & Ethnic Pluralism Load", "diversity_index", "Tier A/B — Pew / Alesina Fractionalization", "Boundary: Direct 0-100 Pluralism Index"),
+    ("16. Happy Family Cohesion Deficit", "happy_family", "Tier B — UN World Happiness Social Support", "Linear: 90/100 -> 0 strain; 62/100 -> 100 strain"),
+    ("17. Organic Societal Empathy Deficit", "organic_empathy", "Tier B — World Giving Index & Mutual Aid", "Linear: 90/100 -> 0 strain; 58/100 -> 100 strain"),
+    ("18. Civilian Firearm Saturation", "firearms_per_100", "Tier A — Small Arms Survey (Geneva)", "Linear: 3.0 per 100 -> 0 strain; 60+ -> 100 strain"),
+    ("19. Citizen Leadership Discernment Deficit", "citizen_discernment", "Tier B — V-Dem Civic Literacy & Critical Media", "Linear: 90/100 -> 0 strain; 50/100 -> 100 strain"),
+    ("20. Ecological Peace Buffer Deficit", "eco_buffer", "Tier B — Yale Environmental Performance Index (EPI)", "Linear: 95/100 -> 0 strain; 55/100 -> 100 strain"),
+    ("21. Media Independence & Press Access Deficit", "media_independence", "Tier B — Reporters Without Borders (RSF)", "Linear: 95/100 -> 0 strain; 15/100 -> 100 strain"),
+    ("22. Parliamentary Deliberation Deficit", "legislative_quality", "Tier B — V-Dem Legislative Constraints Index", "Linear: 95/100 -> 0 strain; 20/100 -> 100 strain"),
+    ("23. Electoral & Regulatory Autonomy Deficit", "electoral_autonomy", "Tier B — V-Dem Clean Elections & EMB Autonomy", "Linear: 95/100 -> 0 strain; 15/100 -> 100 strain"),
+    ("24. State Asset & Crony Concentration", "crony_concentration", "Tier B — Economist Crony-Capitalism & V-Dem", "Linear: 14/100 -> 0 strain; 80/100 -> 100 strain"),
+    ("25. Second-Tier Leadership Depth Deficit", "second_tier_depth", "Tier B — V-Dem Party Institutionalization", "Linear: 92/100 -> 0 strain; 35/100 -> 100 strain"),
+    ("26. Leadership Public Discourse Polarization", "discourse_quality", "Tier B — V-Dem Political Polarization Index", "Linear: 92/100 -> 0 strain; 30/100 -> 100 strain"),
+]
 
 
 def clip100(val):
     return round(float(np.clip(val, 0.0, 100.0)), 1)
 
 
-def extract_channels(raw):
+def compute_26_strains(raw):
     r = raw.copy()
-    return {
+    channels = {
         "01. Poverty & Deprivation Load": clip100((r["poverty_rate"] - 3.5) / 24.5 * 100),
         "02. Top-1% Wealth Concentration": clip100((r["top1_wealth"] - 20.0) / 22.0 * 100),
         "03. Education Quality Deficit": clip100((95.0 - r["edu_mix"]) / 40.0 * 100),
@@ -247,37 +364,10 @@ def extract_channels(raw):
         "26. Leadership Public Discourse Polarization": clip100((92.0 - r["discourse_quality"]) / 62.0 * 100),
     }
 
-
-def fit_scale_diversity_ols():
-    X_rows = []
-    y_vals = []
-    for _, rdata in COUNTRY_DATA.items():
-        ch = extract_channels(rdata)
-        actionable = [v for k, v in ch.items() if not k.startswith(("14.", "15."))]
-        gov_score = 100.0 - float(np.mean(actionable))
-        X_rows.append([1.0, ch["14. Population Scale Coordination Load"], ch["15. Religious & Ethnic Pluralism Load"]])
-        y_vals.append(gov_score)
-    beta, _, _, _ = np.linalg.lstsq(np.array(X_rows), np.array(y_vals), rcond=None)
-    return beta
-
-
-OLS_BETA = fit_scale_diversity_ols()
-
-
-def compute_26_strains(raw):
-    channels = extract_channels(raw)
     actionable = {k: v for k, v in channels.items() if not k.startswith(("14.", "15."))}
     sorted_bn = sorted(actionable.items(), key=lambda x: x[1], reverse=True)
     mean_strain = round(float(np.mean(list(actionable.values()))), 1)
     gov_score = round(100.0 - mean_strain, 1)
-
-    expected_gov = float(
-        OLS_BETA[0]
-        + OLS_BETA[1] * channels["14. Population Scale Coordination Load"]
-        + OLS_BETA[2] * channels["15. Religious & Ethnic Pluralism Load"]
-    )
-    expected_gov = round(float(np.clip(expected_gov, 10.0, 96.0)), 1)
-    benchmark_score = clip100(50.0 + (gov_score - expected_gov))
 
     checks_strain = np.mean([
         channels["21. Media Independence & Press Access Deficit"],
@@ -334,8 +424,6 @@ def compute_26_strains(raw):
         "top_bottleneck": sorted_bn[0],
         "mean_strain": mean_strain,
         "gov_score": gov_score,
-        "expected_gov": expected_gov,
-        "benchmark_score": benchmark_score,
         "checks_health": checks_health,
         "mirrors": mirrors,
     }
@@ -359,16 +447,17 @@ def checks_status(score):
         return "Weak / Pressured"
 
 
-st.sidebar.title("🧭 TOC Watchtower v3.3")
-st.sidebar.caption("26 Channels · 5 Citizen Mirrors · Plain-English Edition")
+st.sidebar.title("🧭 TOC Watchtower v3.4")
+st.sidebar.caption("22 Nations (All 10 BRICS+) · Glass-Box Audit · Zero Black-Box Math")
 
 view_mode = st.sidebar.radio(
-    "Select View",
+    "Select Presentation View",
     [
-        "0. Citizen's 5-Mirror Report Card (Layer 1)",
-        "1. Single Country Choke-Point Diagnosis (Layer 2)",
-        "2. Side-by-Side Comparison (Layer 2)",
-        "3. 18-Nation Ranking & Benchmark (Layer 2)",
+        "0. Citizen's 5-Mirror Report Card (Stage 1)",
+        "1. Single Country All 26 Channels (Stage 2)",
+        "2. Side-by-Side Comparison (Stage 3)",
+        "3. 22-Nation & BRICS+ Peer Ranking (Stage 4)",
+        "4. Glass-Box Calculation & Source Audit (Colab View)",
     ],
 )
 
@@ -378,14 +467,14 @@ primary_country = st.sidebar.selectbox(
 )
 
 compare_country = None
-if view_mode == "2. Side-by-Side Comparison (Layer 2)":
+if view_mode == "2. Side-by-Side Comparison (Stage 3)":
     compare_country = st.sidebar.selectbox(
-        "Comparison Country", country_list, index=country_list.index("China")
+        "Comparison Country", country_list, index=country_list.index("Brazil")
     )
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("🛠️ What-If Policy & Civic Simulator")
-st.sidebar.caption("Test reforms & citizen awakening on Primary Country:")
+st.sidebar.caption("Live demo on stage — test reforms on Primary Country:")
 
 discernment_boost = st.sidebar.slider("Raise Citizen Civic Accounting (+pts)", 0, 25, 0)
 accountability_boost = st.sidebar.slider("Strengthen Press, Parliament & Crony Checks (+pts)", 0, 30, 0)
@@ -402,20 +491,31 @@ sim_raw["judicial_backlog"] = max(8, sim_raw["judicial_backlog"] - judicial_reli
 sim_raw["edu_mix"] = min(98, sim_raw["edu_mix"] + social_edu_boost)
 sim_raw["social_spend_gdp"] = min(20.0, sim_raw["social_spend_gdp"] + social_edu_boost * 0.25)
 
+all_results = {}
+for cname, rdata in COUNTRY_DATA.items():
+    all_results[cname] = compute_26_strains(sim_raw if cname == primary_country else rdata)
+
 base_res = compute_26_strains(COUNTRY_DATA[primary_country])
-sim_res = compute_26_strains(sim_raw)
+sim_res = all_results[primary_country]
 any_sim = (discernment_boost + accountability_boost + judicial_relief + social_edu_boost) > 0
 
-st.title("🧭 Societal & Governance Watchtower (v3.3)")
+peer_grp = COUNTRY_DATA[primary_country]["peer_group"]
+peer_nations = [c for c, d in COUNTRY_DATA.items() if d["peer_group"] == peer_grp]
+peer_sorted = sorted(peer_nations, key=lambda c: all_results[c]["gov_score"], reverse=True)
+peer_rank = peer_sorted.index(primary_country) + 1
+peer_avg = round(float(np.mean([all_results[c]["gov_score"] for c in peer_nations])), 1)
+
+st.title("🧭 Societal & Governance Watchtower (v3.4)")
 st.markdown(
-    "**State of the Country vs. State of the Nation** — *A plain-English mirror of lived citizen dignity, "
-    "curiosity without fear, and institutional accountability across 26 coupled channels.*"
+    "**State of the Country vs. State of the Nation** — *A glass-box, plain-English mirror of lived citizen dignity, "
+    "curiosity without fear, and institutional accountability across 22 nations (including all 10 BRICS+ members).*"
 )
 
-if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
+if view_mode == "0. Citizen's 5-Mirror Report Card (Stage 1)":
+    brics_tag = " · 🌐 **BRICS+ Member**" if COUNTRY_DATA[primary_country]["brics"] else ""
     st.subheader(f"🪞 Citizen's 5-Mirror Report Card: {primary_country}")
     st.caption(
-        f"Structural Archetype: **{COUNTRY_DATA[primary_country]['archetype']}** | "
+        f"Peer Bracket: **{peer_grp}**{brics_tag} | "
         f"Population: **{COUNTRY_DATA[primary_country]['pop_millions']}M** | "
         f"Pluralism Index: **{COUNTRY_DATA[primary_country]['diversity_index']}/100**"
     )
@@ -425,27 +525,27 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
         "Everyday Governance Score",
         f"{sim_res['gov_score']}/100",
         delta=f"{sim_res['gov_score'] - base_res['gov_score']:+.1f}" if any_sim else None,
-        help="0-100 score measuring how smoothly public schools, clinics, transit, and courts serve ordinary citizens.",
+        help="Simple average health (0-100) across all 24 actionable channels—no hidden regression weights.",
     )
     c2.metric(
-        "Size & Diversity Benchmark",
-        f"{sim_res['benchmark_score']}/100",
-        delta=f"{sim_res['gov_score'] - sim_res['expected_gov']:+.1f} vs Expected ({sim_res['expected_gov']})",
-        help="50.0 = global trend line for a country of this exact population size and diversity. Above 50 means outperforming peers of similar scale.",
+        "Peer-Group Standing",
+        f"#{peer_rank} of {len(peer_nations)}",
+        delta=f"{sim_res['gov_score'] - peer_avg:+.1f} vs Peer Avg ({peer_avg})",
+        help=f"Compares {primary_country} directly against its natural structural peers ({peer_grp}).",
     )
     c3.metric(
         "#1 Choke Point",
         sim_res["top_bottleneck"][0].split(". ", 1)[1],
         delta=f"{sim_res['top_bottleneck'][1]:.0f}% Strain",
         delta_color="inverse",
-        help="Under Theory of Constraints, this single tightest choke point caps everyday progress more than any other factor.",
+        help="Under Goldratt's Theory of Constraints, this single tightest choke point caps everyday progress.",
     )
     c4.metric(
         "Checks & Balances Health",
         f"{sim_res['checks_health']}/100",
         delta=checks_status(sim_res["checks_health"]),
         delta_color="normal" if sim_res["checks_health"] >= 75 else "inverse",
-        help="0-100 direct health score of independent press, parliamentary oversight, election autonomy, anti-crony rules, and unifying discourse.",
+        help="Simple 0-100 average of press freedom, legislative scrutiny, election autonomy, anti-crony rules, and unifying discourse.",
     )
 
     sorted_mirrors = sorted(sim_res["mirrors"].items(), key=lambda x: x[1], reverse=True)
@@ -453,17 +553,14 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
     weakest_mirror, weak_m_score = sorted_mirrors[-1]
 
     st.info(
-        f"📖 **Plain-English Diagnosis for {primary_country}:**\n\n"
-        f"• **Size & Diversity Context:** Based on the global trend line across 18 nations, a country of {primary_country}'s population size "
-        f"({COUNTRY_DATA[primary_country]['pop_millions']}M) and pluralism ({COUNTRY_DATA[primary_country]['diversity_index']}/100) is expected to score "
-        f"**{sim_res['expected_gov']}/100**. {primary_country}'s actual Everyday Governance Score is **{sim_res['gov_score']}/100** "
-        f"({sim_res['gov_score'] - sim_res['expected_gov']:+.1f} pts vs. expected, giving a Benchmark Score of **{sim_res['benchmark_score']}/100**).\n\n"
-        f"• **Strongest Citizen Asset:** *{best_mirror}* (**{best_m_score:.0f}/100**) — where everyday human life feels most supported.\n\n"
-        f"• **Sharpest Citizen Pain Point:** *{weakest_mirror}* (**{weak_m_score:.0f}/100**) — secondary schemes will not make ordinary citizens feel in good hands until this choke point is relieved."
+        f"🎙️ **Executive Summary for {primary_country}:**\n\n"
+        f"• **Fair Peer Comparison:** Instead of comparing apples with oranges, {primary_country} is benchmarked against **{peer_grp}** "
+        f"(where it ranks **#{peer_rank} of {len(peer_nations)}**, with a peer average of **{peer_avg}/100**).\n\n"
+        f"• **Strongest Citizen Asset:** *{best_mirror}* (**{best_m_score:.0f}/100**) — where everyday life feels most supported.\n\n"
+        f"• **Sharpest Citizen Pain Point:** *{weakest_mirror}* (**{weak_m_score:.0f}/100**) — secondary schemes will not make citizens feel in good hands until this choke point is relieved."
     )
 
     st.markdown("### 1. The 5-Point Citizen's Litmus Test: Am I in Good Hands?")
-
     mirror_descriptions = [
         (
             "1. Empowerment vs. Dependency (Rights vs. Handouts)",
@@ -497,16 +594,15 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
             "Simulator Shift": f"{score_now - score_base:+.1f} pts" if any_sim else "Baseline",
             "What Citizens See on the Ground": m_desc,
         })
-
     st.dataframe(pd.DataFrame(mirror_rows), use_container_width=True, hide_index=True)
 
     chart_records = []
-    nor_mirrors = compute_26_strains(COUNTRY_DATA["Norway"])["mirrors"]
+    nor_mirrors = all_results["Norway"]["mirrors"]
     for m_title, val in sim_res["mirrors"].items():
         short_label = m_title.split(" (")[0]
         chart_records.append({"Citizen Mirror": short_label, "Country": primary_country, "Health Score": val})
         if primary_country != "Norway":
-            chart_records.append({"Citizen Mirror": short_label, "Country": "Norway (Benchmark)", "Health Score": nor_mirrors[m_title]})
+            chart_records.append({"Citizen Mirror": short_label, "Country": "Norway (Reference)", "Health Score": nor_mirrors[m_title]})
 
     chart_df = pd.DataFrame(chart_records)
     mirror_chart = (
@@ -519,7 +615,7 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
             yOffset="Country:N",
             tooltip=["Citizen Mirror", "Country", "Health Score"],
         )
-        .properties(height=300, title=f"Citizen's 5-Mirror Health Profile: {primary_country} vs. Benchmark")
+        .properties(height=300, title=f"Citizen's 5-Mirror Health Profile: {primary_country} vs. Reference")
     )
     st.altair_chart(mirror_chart, use_container_width=True)
 
@@ -545,20 +641,13 @@ if view_mode == "0. Citizen's 5-Mirror Report Card (Layer 1)":
             "• **No-Dogma Learning:** Steer public conversation toward curiosity, scientific temper, and research excellence."
         )
 
-elif view_mode == "1. Single Country Choke-Point Diagnosis (Layer 2)":
-    st.subheader(f"🔍 All 26 Channels & Choke Points: {primary_country}")
+elif view_mode == "1. Single Country All 26 Channels (Stage 2)":
+    st.subheader(f"🔍 All 26 Governance Channels & Choke Points: {primary_country}")
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Everyday Governance Score", f"{sim_res['gov_score']}/100")
-    c2.metric("Size & Diversity Benchmark", f"{sim_res['benchmark_score']}/100", f"{sim_res['gov_score'] - sim_res['expected_gov']:+.1f} vs Expected")
+    c2.metric("Peer-Group Standing", f"#{peer_rank} of {len(peer_nations)}", f"{sim_res['gov_score'] - peer_avg:+.1f} vs Peer Avg")
     c3.metric("#1 Choke Point", sim_res["top_bottleneck"][0].split(". ", 1)[1], f"{sim_res['top_bottleneck'][1]:.0f}% Strain", delta_color="inverse")
     c4.metric("Checks & Balances Health", f"{sim_res['checks_health']}/100", checks_status(sim_res["checks_health"]))
-
-    top3_names = [f"**{k.split('. ', 1)[1]}** ({v:.0f}%)" for k, v in sim_res["sorted_bottlenecks"][:3]]
-    st.info(
-        f"🧭 **How to Read All 26 Channels:** Under Goldratt's Theory of Constraints, a nation's lived wellbeing is capped by its "
-        f"tightest active choke points—not its average score. For **{primary_country}**, the top three choke points are "
-        f"{', '.join(top3_names)}. Green bars (under 35% strain) indicate strong pillars; red bars (above 70% strain) show urgent choke points."
-    )
 
     st.markdown("#### Complete List of All 26 Channels (Ranked from Tightest Choke Point to Healthiest Pillar)")
     all_ranked_rows = []
@@ -598,20 +687,20 @@ elif view_mode == "1. Single Country Choke-Point Diagnosis (Layer 2)":
     )
     st.altair_chart(ch_chart, use_container_width=True)
 
-elif view_mode == "2. Side-by-Side Comparison (Layer 2)":
+elif view_mode == "2. Side-by-Side Comparison (Stage 3)":
     res_a = sim_res
-    res_b = compute_26_strains(COUNTRY_DATA[compare_country])
+    res_b = all_results[compare_country]
 
     st.subheader(f"⚖️ Side-by-Side Comparison: {primary_country} vs. {compare_country}")
     col_a, col_b = st.columns(2)
     with col_a:
         st.markdown(f"### {primary_country}")
-        st.write(f"**Everyday Governance:** {res_a['gov_score']}/100 | **Size & Diversity Benchmark:** {res_a['benchmark_score']}/100")
-        st.write(f"**Checks & Balances:** {res_a['checks_health']}/100 | **#1 Choke Point:** {res_a['top_bottleneck'][0]} ({res_a['top_bottleneck'][1]}%)")
+        st.write(f"**Everyday Governance:** {res_a['gov_score']}/100 | **Checks & Balances:** {res_a['checks_health']}/100")
+        st.write(f"**#1 Choke Point:** {res_a['top_bottleneck'][0]} ({res_a['top_bottleneck'][1]}%)")
     with col_b:
         st.markdown(f"### {compare_country}")
-        st.write(f"**Everyday Governance:** {res_b['gov_score']}/100 | **Size & Diversity Benchmark:** {res_b['benchmark_score']}/100")
-        st.write(f"**Checks & Balances:** {res_b['checks_health']}/100 | **#1 Choke Point:** {res_b['top_bottleneck'][0]} ({res_b['top_bottleneck'][1]}%)")
+        st.write(f"**Everyday Governance:** {res_b['gov_score']}/100 | **Checks & Balances:** {res_b['checks_health']}/100")
+        st.write(f"**#1 Choke Point:** {res_b['top_bottleneck'][0]} ({res_b['top_bottleneck'][1]}%)")
 
     comp_rows = []
     long_rows = []
@@ -626,18 +715,6 @@ elif view_mode == "2. Side-by-Side Comparison (Layer 2)":
         long_rows.append({"Channel": ch, "Nation": compare_country, "Strain (%)": res_b["channels"][ch]})
 
     comp_df = pd.DataFrame(comp_rows)
-    actionable_comp = comp_df[~comp_df["Channel"].str.startswith(("14.", "15."))]
-    a_better = actionable_comp.sort_values(by="Gap (A - B)").iloc[0]
-    b_better = actionable_comp.sort_values(by="Gap (A - B)", ascending=False).iloc[0]
-
-    st.info(
-        f"⚖️ **What This Comparison Conveys:** Shorter bars mean healthier, lower-strain performance.\n\n"
-        f"• **Where {primary_country} Outperforms {compare_country} Most:** *{a_better['Channel'].split('. ', 1)[1]}* "
-        f"({a_better[primary_country]:.0f}% strain vs. {a_better[compare_country]:.0f}%).\n\n"
-        f"• **Where {compare_country} Outperforms {primary_country} Most:** *{b_better['Channel'].split('. ', 1)[1]}* "
-        f"({b_better[compare_country]:.0f}% strain vs. {b_better[primary_country]:.0f}%)."
-    )
-
     long_df = pd.DataFrame(long_rows)
     comp_chart = (
         alt.Chart(long_df)
@@ -654,52 +731,98 @@ elif view_mode == "2. Side-by-Side Comparison (Layer 2)":
     st.altair_chart(comp_chart, use_container_width=True)
     st.dataframe(comp_df, use_container_width=True, hide_index=True)
 
-else:
-    st.subheader("🌍 18-Nation Overall Evaluation: Everyday Governance vs. Checks & Balances")
-    st.info(
-        "🌍 **How to Read These Rankings & Chart:**\n\n"
-        "• **Everyday Governance Score (0–100):** Measures frictionless delivery across 24 actionable channels.\n\n"
-        "• **Size & Diversity Benchmark (50.0 = Expected Trend Line):** Compares each country's actual governance score against what the global trend line predicts for its population size and cultural pluralism. Scores above 50 mean a country is outperforming its structural difficulty.\n\n"
-        "• **Vertical Axis (Checks & Balances Health):** Directly shows the health of press freedom, parliamentary scrutiny, election autonomy, anti-crony rules, and unifying discourse (higher = stronger watchdogs)."
+elif view_mode == "3. 22-Nation & BRICS+ Peer Ranking (Stage 4)":
+    st.subheader("🌍 22-Nation & Full BRICS+ Evaluation: Everyday Governance vs. Checks & Balances")
+    filter_choice = st.radio(
+        "Filter Country Group:",
+        ["All 22 Nations", "All 10 BRICS+ Members Only", f"Same Peer Group as {primary_country} ({peer_grp})"],
+        horizontal=True,
     )
 
     synth_rows = []
     for cname, rdata in COUNTRY_DATA.items():
-        res = sim_res if cname == primary_country else compute_26_strains(rdata)
+        if filter_choice == "All 10 BRICS+ Members Only" and not rdata["brics"]:
+            continue
+        if filter_choice.startswith("Same Peer Group") and rdata["peer_group"] != peer_grp:
+            continue
+        res = all_results[cname]
         synth_rows.append({
             "Nation": cname,
-            "Archetype": rdata["archetype"].split(". ", 1)[1],
+            "BRICS+": "Yes" if rdata["brics"] else "—",
+            "Peer Group": rdata["peer_group"],
+            "Pop (M)": rdata["pop_millions"],
+            "Pluralism": rdata["diversity_index"],
             "Everyday Governance": res["gov_score"],
-            "Expected for Size/Div": res["expected_gov"],
-            "Benchmark Score": res["benchmark_score"],
             "Checks & Balances": res["checks_health"],
             "#1 Choke Point": res["top_bottleneck"][0].split(". ", 1)[1],
             "Max Strain (%)": res["top_bottleneck"][1],
         })
 
     synth_df = pd.DataFrame(synth_rows).sort_values(by="Everyday Governance", ascending=False).reset_index(drop=True)
-    synth_df.insert(0, "Gov Rank", synth_df.index + 1)
-    synth_df.insert(4, "Bench Rank", synth_df["Benchmark Score"].rank(ascending=False, method="min").astype(int))
-
+    synth_df.insert(0, "Rank", synth_df.index + 1)
     st.dataframe(synth_df, use_container_width=True, hide_index=True)
 
     scatter_base = alt.Chart(synth_df).encode(
         x=alt.X("Everyday Governance:Q", scale=alt.Scale(domain=[15, 100]), title="Everyday Governance Score (0-100, Further Right = Better Delivery)"),
         y=alt.Y("Checks & Balances:Q", scale=alt.Scale(domain=[-2, 102]), title="Checks & Balances Health (0-100, Higher = Stronger Watchdogs)"),
-        color="Archetype:N",
-        tooltip=["Nation", "Archetype", "Everyday Governance", "Benchmark Score", "Checks & Balances", "#1 Choke Point"],
+        color="Peer Group:N",
+        tooltip=["Nation", "BRICS+", "Peer Group", "Everyday Governance", "Checks & Balances", "#1 Choke Point"],
     )
     points = scatter_base.mark_circle(size=160)
     labels = scatter_base.mark_text(align="left", dx=8, dy=-4, fontSize=11).encode(text="Nation:N")
-    st.altair_chart((points + labels).properties(height=480, title="Everyday Governance vs. Checks & Balances Health (18 Nations)"), use_container_width=True)
+    st.altair_chart((points + labels).properties(height=480, title="Everyday Governance vs. Checks & Balances Health"), use_container_width=True)
 
-with st.expander("📐 Appendix: Mathematical & Statistical Formulation (For Researchers)"):
-    st.markdown(
-        "1. **26-Channel Normalized Strain & Goldratt Throughput:** Each indicator across 24 actionable channels is normalized onto [0, 100] "
-        "(0 = smooth flow, 100 = critical choke point). Systemic governance throughput is governed by the tightest active choke point.\n\n"
-        "2. **Empirical OLS Size & Diversity Benchmark:** An Ordinary Least Squares regression across all 18 benchmark nations estimates "
-        "Expected Everyday Governance Score from Channel 14 (log-population) and Channel 15 (cultural pluralism). The Benchmark Score equals "
-        "50.0 + (Actual Score - Expected Score), rewarding nations that outperform their scale and diversity difficulty without giving misrule a free pass.\n\n"
-        "3. **Checks & Balances Health:** Direct mean health (100 - Strain) across the five executive accountability channels "
-        "(Channels 21, 22, 23, 24, and 26)."
+else:
+    st.subheader(f"🔬 Glass-Box Calculation & Source Audit (Colab Cell View): {primary_country}")
+    st.info(
+        "🎙️ **For Stage Q&A & Skeptical Critics:** Every single number in this Watchtower comes from a transparent 4-cell pipeline. "
+        "Nothing is hidden behind a black-box regression or secret weights. You can even override any input below live on stage to test whether the #1 Choke Point changes."
+    )
+
+    st.markdown("### Cell 1 & Cell 2: Raw Input Data, Official Source Ledger & Linear 0–100 Scaling")
+    audit_rows = []
+    for ch_name, raw_key, src_cite, formula_txt in CHANNEL_META:
+        raw_val = sim_raw[raw_key]
+        strain_val = sim_res["channels"][ch_name]
+        audit_rows.append({
+            "Channel": ch_name,
+            "Raw Value": raw_val,
+            "Primary Data Source": src_cite,
+            "Scaling Formula (0 to 100)": formula_txt,
+            "Computed Strain (%)": strain_val,
+            "Health (100 - Strain)": round(100.0 - strain_val, 1),
+        })
+    st.dataframe(pd.DataFrame(audit_rows), use_container_width=True, hide_index=True)
+
+    st.markdown("### Cell 3: Exact Arithmetic Behind the 5 Citizen Mirrors")
+    st.code(
+        f"""# Exact Simple Averages for {primary_country} (Zero Hidden Weights):
+Mirror 1 (Rights vs. Handouts)   = 100 - mean(Ch01={sim_res['channels']['01. Poverty & Deprivation Load']}, Ch03={sim_res['channels']['03. Education Quality Deficit']}, Ch04={sim_res['channels']['04. Public Social Spend Deficit']}, Ch07={sim_res['channels']['07. Rule of Law & Anti-Corruption Deficit']}) = {sim_res['mirrors']['1. Empowerment vs. Dependency (Rights vs. Handouts)']}
+Mirror 2 (Curiosity / TU Delft)  = 100 - mean(Ch02={sim_res['channels']['02. Top-1% Wealth Concentration']}, Ch03={sim_res['channels']['03. Education Quality Deficit']}, Ch24={sim_res['channels']['24. State Asset & Crony Concentration']}, Ch25={sim_res['channels']['25. Second-Tier Leadership Depth Deficit']}) = {sim_res['mirrors']['2. Freedom to Follow Curiosity (TU Delft Opportunity)']}
+Mirror 3 (Public Luxury)         = 100 - mean(Ch05={sim_res['channels']['05. Transit & Infrastructure Deficit']}, Ch06={sim_res['channels']['06. Daily Liveability Deficit']}, Ch20={sim_res['channels']['20. Ecological Peace Buffer Deficit']}) = {sim_res['mirrors']['3. Public Luxury, Private Sufficiency (Shared Commons)']}
+Mirror 4 (Pluralism & Science)   = 100 - mean(Ch17={sim_res['channels']['17. Organic Societal Empathy Deficit']}, Ch19={sim_res['channels']['19. Citizen Leadership Discernment Deficit']}, Ch26={sim_res['channels']['26. Leadership Public Discourse Polarization']}) = {sim_res['mirrors']['4. Pluralism Without Dogma (Scientific Temper & Harmony)']}
+Mirror 5 (City-to-Village)       = 100 - mean(Ch05={sim_res['channels']['05. Transit & Infrastructure Deficit']}, Ch06={sim_res['channels']['06. Daily Liveability Deficit']}, Ch08={sim_res['channels']['08. Judicial Docket Backlog']}) = {sim_res['mirrors']['5. City-to-Village Comfort (Local Courts & Infra)']}
+""",
+        language="python",
+    )
+
+    st.markdown("### Cell 4: Live 'Challenge the Number' Test (Answer Any Bureaucrat on Stage)")
+    col_t1, col_t2 = st.columns(2)
+    with col_t1:
+        test_key = st.selectbox(
+            "Pick any input a critic challenges:",
+            [m[1] for m in CHANNEL_META if m[1] not in ("pop_millions", "diversity_index")],
+            index=7,
+        )
+    with col_t2:
+        override_val = st.number_input(
+            f"Enter critic's preferred value for '{test_key}' (Current = {sim_raw[test_key]}):",
+            value=float(sim_raw[test_key]),
+        )
+    test_dict = sim_raw.copy()
+    test_dict[test_key] = override_val
+    test_res = compute_26_strains(test_dict)
+    st.success(
+        f"**Result of Live Override:** Everyday Governance moves from **{sim_res['gov_score']}** → **{test_res['gov_score']}** | "
+        f"#1 Choke Point becomes **{test_res['top_bottleneck'][0]} ({test_res['top_bottleneck'][1]}% Strain)**."
     )
