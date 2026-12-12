@@ -6,7 +6,7 @@ node_id,territory_name,latitude,longitude,elevation_m,tau_1_threshold,tau_2_ceil
 05,Chennai Basin (Cyclone Watch),13.0827,80.2707,6,85.0,95.2
 06,Makran Subduction Trench,25.1200,62.3200,12,84.5,96.0
 07,Gangetic Plain - East,25.5941,85.1376,53,77.0,91.0
-08,Kolkata & Sundarbans Delta,22.5726,88.3639,9,83.5,95.0
+08,Sundarbans Delta,21.9400,88.9000,4,83.5,95.0
 09,Andhra Coast (Godavari-Krishna Basin),16.5062,80.6480,11,84.5,95.5
 10,Himalayan Arc - Eastern (Sikkim-Teesta),27.3389,88.6065,1650,81.0,94.5
 11,Uttarakhand & Alaknanda Corridor,30.4598,79.3220,1850,80.5,94.5
@@ -33,3 +33,6 @@ node_id,territory_name,latitude,longitude,elevation_m,tau_1_threshold,tau_2_ceil
 32,Tier-1 Safe Haven: Bengaluru Mysore Plateau,12.9716,77.5946,920,93.0,99.0
 33,Tier-1 Safe Haven: Hyderabad Telangana Shield,17.3850,78.4867,505,92.5,98.5
 34,Tier-1 Safe Haven: Nagpur Central Craton,21.1458,79.0882,310,92.0,98.5
+35,Myanmar Sagaing Fault,21.9700,96.0800,76,84.5,96.0
+36,Sumatra Sunda Megathrust,-0.9500,100.3500,15,86.0,97.0
+37,Ethiopia Afar Rift Zone,11.5000,41.0000,400,84.0,95.5
