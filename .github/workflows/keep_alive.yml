@@ -1,12 +1,34 @@
-name: Keep Streamlit Command Room Awake
+name: Global 24/7 Control Room Heartbeat & 37-Node Watchtower
+
 on:
   schedule:
-    - cron: '0 */12 * * *'
-  workflow_dispatch:
+    # Runs every 30 minutes around the clock (48 checks/day across all global time zones)
+    - cron: '*/30 * * * *'
+  workflow_dispatch: # Allows one-click manual test runs in the GitHub Actions tab
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+
     steps:
-      - name: Ping Geohazard Watchtower Command Room
-        run: curl -s -o /dev/null -w "%{http_code}\n" https://geohazard-watchtower-workbench-jevrkrkwftppt5g7vuinkt.streamlit.app/
+      - name: Checkout 37-Node Watchtower Repository
+        uses: actions/checkout@v4
+
+      - name: Ping Geohazard Watchtower Command Room (37 Nodes)
+        run: |
+          HTTP_CODE=$(curl -s -L -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 5 "https://geohazard-watchtower-workbench-jevrkrkwftppt5g7vuinkt.streamlit.app/")
+          echo "Command Room HTTP Status: $HTTP_CODE"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "Warning: Streamlit Command Room returned HTTP $HTTP_CODE"
+            exit 1
+          fi
+
+      - name: Verify 37-Node Registry Integrity
+        run: |
+          NODE_COUNT=$(tail -n +2 nodes_matrix.csv | grep -v '^[[:space:]]*$' | wc -l)
+          echo "Active Federated Nodes in Registry: $NODE_COUNT"
+          if [ "$NODE_COUNT" -lt 37 ]; then
+            echo "Error: Expected 37 nodes in nodes_matrix.csv, found $NODE_COUNT"
+            exit 1
+          fi
