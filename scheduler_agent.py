@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import pandas as pd
 from engine import load_territory_matrix, evaluate_all_corridors
 from cap_generator import generate_cap_alert
+from alert_dispatcher import evaluate_and_dispatch_alert
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
@@ -17,7 +18,7 @@ def build_bounding_polygon(lat: float, lon: float, delta: float = 0.35) -> str:
 def run_watchtower_scan():
     logging.info("Initializing 6-Hour Geohazard Watchtower live scan across all corridors...")
     
-    # 1. Load full 34-node matrix and lookup coordinates
+    # 1. Load full 37-node matrix and lookup coordinates
     df_zones = load_territory_matrix("nodes_matrix.csv")
     coord_lookup = {}
     for _, z in df_zones.iterrows():
@@ -83,6 +84,18 @@ def run_watchtower_scan():
                 area_desc=f"{name} (Lat {lat:.4f}, Lon {lon:.4f})",
                 polygon_coords=build_bounding_polygon(lat, lon)
             )
+
+            if is_red:
+                peak_sigma_val = max(now_sigma, peak_sigma, 3.0)
+                evaluate_and_dispatch_alert(
+                    corridor_id=node_id,
+                    corridor_name=name,
+                    sigma_level=peak_sigma_val,
+                    anomaly_details=(
+                        f"Status={status}, Now={now_sigma:.2f}σ, "
+                        f"72h Peak={peak_sigma:.2f}σ, Sat={sat_val}"
+                    ),
+                )
 
     if alerts_triggered == 0:
         logging.info(f"Scan complete across all {len(results_df)} active corridors. All nodes GREEN / NORMAL (< 3.00σ).")
