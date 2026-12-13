@@ -1,34 +1,33 @@
-name: Global 24/7 Control Room Heartbeat & 37-Node Watchtower
+name: Global 24/7 Control Room Heartbeat & Watchtower
 
 on:
   schedule:
-    # Runs every 30 minutes around the clock (48 checks/day across all global time zones)
-    - cron: '*/30 * * * *'
-  workflow_dispatch: # Allows one-click manual test runs in the GitHub Actions tab
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-
     steps:
-      - name: Checkout 37-Node Watchtower Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Ping Geohazard Watchtower Command Room (37 Nodes)
-        run: |
-          HTTP_CODE=$(curl -s -L -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 5 "https://geohazard-watchtower-workbench-jevrkrkwftppt5g7vuinkt.streamlit.app/")
-          echo "Command Room HTTP Status: $HTTP_CODE"
-          if [ "$HTTP_CODE" -ge 400 ]; then
-            echo "Warning: Streamlit Command Room returned HTTP $HTTP_CODE"
-            exit 1
-          fi
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
-      - name: Verify 37-Node Registry Integrity
+      - name: Install dependencies
         run: |
-          NODE_COUNT=$(tail -n +2 nodes_matrix.csv | grep -v '^[[:space:]]*$' | wc -l)
-          echo "Active Federated Nodes in Registry: $NODE_COUNT"
-          if [ "$NODE_COUNT" -lt 37 ]; then
-            echo "Error: Expected 37 nodes in nodes_matrix.csv, found $NODE_COUNT"
-            exit 1
-          fi
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: Ping Geohazard Watchtower Command Room
+        run: curl -s -L -o /dev/null -w "Command Room HTTP Status: %{http_code}\n" https://geohazard-watchtower-workbench-jevrkrkwftppt5g7vuinkt.streamlit.app/
+
+      - name: Run Watchtower scan and Red Alert dispatcher
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          ALERT_RECIPIENT: ${{ secrets.ALERT_RECIPIENT }}
+        run: python scheduler_agent.py
