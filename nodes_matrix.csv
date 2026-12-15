@@ -36,3 +36,4 @@ node_id,territory_name,latitude,longitude,elevation_m,tau_1_threshold,tau_2_ceil
 35,Myanmar Sagaing Fault,21.9700,96.0800,76,84.5,96.0
 36,Sumatra Sunda Megathrust,-0.9500,100.3500,15,86.0,97.0
 37,Ethiopia Afar Rift Zone,11.5000,41.0000,400,84.0,95.5
+38,Northwest China (Gansu / Haiyuan-Liupanshan Belt),35.7900,105.3800,1800,82.0,95.0
