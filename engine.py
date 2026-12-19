@@ -111,8 +111,7 @@ def evaluate_all_corridors(df_zones, live_mode=True, now_utc=None, hindcast_mode
             rng = np.random.default_rng(seed=1948 + node_id * 31)
             is_hotspot = is_cyclone_zone or "delhi" in name.lower() or "mumbai" in name.lower()
             rain_val = rng.uniform(115.0, 185.0) if is_hotspot else rng.uniform(15.0, 45.0)
-            gust_val = rng.uniform(75.0, 4.5) if is_hotspot else rng.uniform(20.0, 40.0)
-            
+            gust_val = rng.uniform(75.0, 95.0) if is_hotspot else rng.uniform(20.0, 40.0)           
             sigma_series = np.clip(rng.normal(3.2 if is_hotspot else 1.2, 0.3, 13), 0.5, 4.4)
             if is_hotspot:
                 sigma_series[-3:] = [3.6, 3.9, 4.1]
