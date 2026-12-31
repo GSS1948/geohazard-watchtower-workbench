@@ -37,3 +37,10 @@ node_id,territory_name,latitude,longitude,elevation_m,tau_1_threshold,tau_2_ceil
 36,Sumatra Sunda Megathrust,-0.9500,100.3500,15,86.0,97.0
 37,Ethiopia Afar Rift Zone,11.5000,41.0000,400,84.0,95.5
 38,Northwest China (Gansu / Haiyuan-Liupanshan Belt),35.7900,105.3800,1800,82.0,95.0
+39,Gurez Valley - Kashmir (Bandipora),34.6333,74.8333,2400,77.0,93.0
+40,Zoji La - Sonamarg - Dras Corridor,34.2800,75.4719,3528,77.5,93.5
+41,Pir Panjal - Banihal Pass (J&K),33.4894,75.1997,2832,79.0,94.5
+42,Karakoram - Hunza - Gilgit Basin,36.3167,74.6500,2438,78.5,94.0
+43,Nubra - Shyok - Siachen Axis (Ladakh),34.6863,77.5673,3100,78.0,94.0
+44,Lahaul - Spiti - Rohtang Axis (HP),32.3716,77.2466,3978,79.5,95.0
+45,Chamoli - Joshimath - Alaknanda Basin (UK),30.5564,79.5644,1875,80.0,95.0
