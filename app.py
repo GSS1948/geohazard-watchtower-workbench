@@ -104,7 +104,7 @@ st.set_page_config(
     layout="wide",
 )
 
-df_zones = engine.load_territory_matrix("Matrix.csv")
+df_zones = engine.load_territory_matrix("nodes_matrix.csv")
 
 st.sidebar.header("📡 Telemetry Feed Mode")
 feed_mode = st.sidebar.radio(
