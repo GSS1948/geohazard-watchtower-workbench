@@ -119,6 +119,8 @@ with st.spinner("Executing planetary 34-node sweep..."):
     telemetry_map, triage_df = engine.evaluate_all_corridors(df_zones, live_mode=is_live, hindcast_mode=is_hindcast)
 
 ranked_corridors = triage_df["Corridor"].tolist()
+ranked_corridors = triage_df["Corridor"].tolist()
+st.sidebar.caption(f"Loaded rows: {len(df_zones)} | Ranked: {len(ranked_corridors)}")
 
 st.sidebar.markdown("---")
 st.sidebar.header("🌐 Active Surveillance Sector")
