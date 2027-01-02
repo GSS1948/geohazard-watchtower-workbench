@@ -8,21 +8,20 @@ import pandas as pd
 FIXED_SIGMA_GATE = 3.0
 
 
-def load_territory_matrix(csv_path="Matrix.csv"):
+def load_territory_matrix(csv_path="nodes_matrix.csv"):
     base_dir = os.path.dirname(os.path.abspath(__file__))
     candidates = [
         os.path.join(base_dir, csv_path),
-        os.path.join(base_dir, "matrix.csv"),
+        os.path.join(base_dir, "nodes_matrix.csv"),
         os.path.join(base_dir, "Matrix.csv"),
+        os.path.join(base_dir, "matrix.csv"),
     ] + glob.glob(os.path.join(base_dir, "**", "*[Mm]atrix*.csv"), recursive=True)
-
     for path in candidates:
         if os.path.exists(path):
             df = pd.read_csv(path)
             df["territory_name"] = df["territory_name"].astype(str).str.strip()
             return df
-
-    raise FileNotFoundError(f"Could not locate Matrix.csv in {base_dir}.")
+    raise FileNotFoundError(f"Could not locate nodes_matrix.csv or Matrix.csv in {base_dir}.")
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -87,7 +86,6 @@ def fetch_sector_meteo(lat, lon):
 def evaluate_all_corridors(df_zones, live_mode=True, now_utc=None, hindcast_mode=False):
     if now_utc is None:
         now_utc = datetime.now(timezone.utc)
-
     now_hour_iso = now_utc.replace(minute=0, second=0, microsecond=0).isoformat()
     start_utc = now_utc - timedelta(hours=72)
     timestamps = [now_utc - timedelta(hours=6 * (12 - i)) for i in range(13)]
@@ -105,26 +103,36 @@ def evaluate_all_corridors(df_zones, live_mode=True, now_utc=None, hindcast_mode
         lat = float(row["latitude"])
         lon = float(row["longitude"])
         is_haven = "safe haven" in name.lower()
-        is_cyclone_zone = any(k in name.lower() for k in ["cyclone", "chennai", "bengal", "delta", "typhoon", "coast"])
+        is_cyclone_zone = any(
+            k in name.lower() for k in ["cyclone", "chennai", "bengal", "delta", "typhoon", "coast"]
+        )
+
+        # Optional multi-year strain hook (reads from nodes_matrix.csv if present)
+        strain_val = None
+        for scol in ("strain_2yr_mm", "cumulative_strain_mm", "insar_velocity_mm_yr"):
+            if scol in row.index and pd.notna(row[scol]):
+                strain_val = float(row[scol])
+                break
+        strain_note = f"Strain: {strain_val:.1f}mm" if strain_val is not None else "Strain: NOT IN MATRIX"
 
         if hindcast_mode:
             rng = np.random.default_rng(seed=1948 + node_id * 31)
             is_hotspot = is_cyclone_zone or "delhi" in name.lower() or "mumbai" in name.lower()
             rain_val = rng.uniform(115.0, 185.0) if is_hotspot else rng.uniform(15.0, 45.0)
-            gust_val = rng.uniform(75.0, 95.0) if is_hotspot else rng.uniform(20.0, 40.0)           
+            gust_val = rng.uniform(75.0, 95.0) if is_hotspot else rng.uniform(20.0, 40.0)
             sigma_series = np.clip(rng.normal(3.2 if is_hotspot else 1.2, 0.3, 13), 0.5, 4.4)
             if is_hotspot:
                 sigma_series[-3:] = [3.6, 3.9, 4.1]
-            
             total_rain_72h = rain_val
             max_gust_kmh = gust_val
             min_pressure_hpa = 998.0 if is_hotspot else 1012.0
             quake_count = 1 if is_hotspot else 0
             max_mag = 4.8 if is_hotspot else 0.0
-            
-            saturation_pct = float(np.clip(tau_1 + rng.uniform(4.0, 14.0) if is_hotspot else rng.uniform(40.0, 75.0), 30.0, 99.5))
-            source_summary = "HISTORICAL HINDCAST VALIDATION — Out-of-Sample Cyclone Event Calibration (2024 Archive Match)"
-            
+            saturation_pct = float(
+                np.clip(tau_1 + rng.uniform(4.0, 14.0) if is_hotspot else rng.uniform(40.0, 75.0), 30.0, 99.5)
+            )
+            source_summary = f"HISTORICAL HINDCAST VALIDATION — Out-of-Sample Calibration (2024 Archive) | {strain_note}"
+
         elif live_mode:
             quake_count = 0
             max_mag = 0.0
@@ -144,7 +152,8 @@ def evaluate_all_corridors(df_zones, live_mode=True, now_utc=None, hindcast_mode
             min_pressure_hpa = 1013.0
             meteo_active = False
 
-            if is_cyclone_zone and not is_haven:
+            # Live Open-Meteo weather telemetry for ALL non-haven corridors (including mountain/Himalayan zones)
+            if not is_haven:
                 hourly = fetch_sector_meteo(lat, lon)
                 times = hourly.get("time", [])
                 precips = hourly.get("precipitation", [])
@@ -167,22 +176,27 @@ def evaluate_all_corridors(df_zones, live_mode=True, now_utc=None, hindcast_mode
 
             baseline_noise = 0.45 + (0.15 if elev < 50 else 0.0)
             hydro_sigma = (rain_bins / 15.0) * 1.6 + (max(0.0, max_gust_kmh - 55.0) / 35.0)
-            sigma_series = np.clip(baseline_noise + seismic_bins + hydro_sigma, 0.35, 4.50)
-
+            strain_sigma = (strain_val / 25.0) if (strain_val is not None and strain_val > 0) else 0.0
+            sigma_series = np.clip(baseline_noise + seismic_bins + hydro_sigma + strain_sigma, 0.35, 4.50)
             rain_load = min(32.0, total_rain_72h * 0.35)
             gust_load = min(18.0, max(0.0, max_gust_kmh - 45.0) * 0.35)
             seismic_load = (max_mag * 2.0) if quake_count > 0 else 0.0
+            strain_load = min(25.0, strain_val * 0.5) if (strain_val is not None and strain_val > 0) else 0.0
             saturation_pct = float(
-                np.clip(45.0 + np.mean(sigma_series[-4:]) * 12.0 + rain_load + gust_load + seismic_load, 25.0, 99.0)
+                np.clip(
+                    45.0 + np.mean(sigma_series[-4:]) * 12.0 + rain_load + gust_load + seismic_load + strain_load,
+                    25.0,
+                    99.0,
+                )
             )
-
             if meteo_active:
                 source_summary = (
                     f"MULTI-HAZARD LIVE FEED — Rain 72h: {total_rain_72h:.1f}mm | Max Gust: {max_gust_kmh:.0f} km/h | "
-                    f"Min Pressure: {min_pressure_hpa:.0f} hPa | USGS Quakes: {quake_count}"
+                    f"Min Pressure: {min_pressure_hpa:.0f} hPa | USGS Quakes: {quake_count} | {strain_note}"
                 )
             else:
-                source_summary = f"LIVE USGS SEISMIC FEED (300km): {quake_count} quakes (Max M{max_mag:.1f})"
+                source_summary = f"LIVE USGS SEISMIC FEED (300km): {quake_count} quakes (Max M{max_mag:.1f}) | METEO: UNAVAILABLE | {strain_note}"
+
         else:
             rng = np.random.default_rng(seed=2026 + node_id * 17)
             base_level = 1.10 + (100.0 - tau_1) * 0.035 + (0.20 if elev < 50 else 0.0)
@@ -197,16 +211,14 @@ def evaluate_all_corridors(df_zones, live_mode=True, now_utc=None, hindcast_mode
             max_gust_kmh = 0.0
             total_rain_72h = 0.0
             min_pressure_hpa = 1013.0
-            source_summary = "STRESS-TEST DRILL — Simulated Fast-Moving Cyclone & Drainage Lag Scenario"
+            source_summary = f"STRESS-TEST DRILL — Simulated Fast-Moving Cyclone & Drainage Lag Scenario | {strain_note}"
 
         current_sigma = float(sigma_series[-1])
         peak_idx = int(np.argmax(sigma_series))
         peak_sigma = float(sigma_series[peak_idx])
         peak_time_utc = timestamps[peak_idx]
-
         delta_sigma_12h = float(sigma_series[-1] - sigma_series[-3])
         rapid_intensification = (delta_sigma_12h >= 1.2) or (max_gust_kmh >= 85.0) or (total_rain_72h >= 4.5)
-
         phase = (
             "RAPID INTENSIFICATION / SURGING"
             if rapid_intensification
@@ -216,7 +228,6 @@ def evaluate_all_corridors(df_zones, live_mode=True, now_utc=None, hindcast_mode
                 else f"POST-PEAK (Peak {peak_sigma:.2f}σ at {peak_time_utc.strftime('%d %b %H:%M UTC')})"
             )
         )
-
         recent_rate_per_hr = max(
             0.15,
             delta_sigma_12h / 12.0 + max(0.0, saturation_pct - tau_1) * 0.04,
@@ -224,7 +235,6 @@ def evaluate_all_corridors(df_zones, live_mode=True, now_utc=None, hindcast_mode
         headroom_pct = max(0.0, tau_2 - saturation_pct)
         hours_to_tau2 = headroom_pct / recent_rate_per_hr
         deadline_utc = now_utc + timedelta(hours=hours_to_tau2)
-
         is_sigma_breach = current_sigma >= FIXED_SIGMA_GATE
         is_tau1_breach = saturation_pct >= tau_1
 
@@ -292,7 +302,6 @@ def rank_safe_havens(df_all, active_zone, telemetry_map=None):
     active_name = active_zone["territory_name"]
     lat1, lon1 = float(active_zone["latitude"]), float(active_zone["longitude"])
     elev1 = float(active_zone["elevation_m"])
-
     candidates = []
 
     for _, r in df_all.iterrows():
@@ -302,27 +311,28 @@ def rank_safe_havens(df_all, active_zone, telemetry_map=None):
         t_status = telemetry_map[t_name]["alert_tier"] if (telemetry_map and t_name in telemetry_map) else "SAFE HAVEN"
         if "RED" in t_status or "ORANGE" in t_status:
             continue
-
         dist = round(haversine_km(lat1, lon1, float(r["latitude"]), float(r["longitude"])), 1)
         elev2 = float(r["elevation_m"])
         gain = int(elev2 - elev1)
-
         if "safe haven" in t_name.lower() or (dist <= 600.0 and elev2 >= max(50.0, elev1)):
             tier_label = (
-                "TACTICAL REGIONAL HAVEN" if dist <= 350.0 else
-                ("INTERMEDIATE UPLAND HAVEN" if dist <= 650.0 else "STRATEGIC CRATON RESERVE")
+                "TACTICAL REGIONAL HAVEN"
+                if dist <= 350.0
+                else ("INTERMEDIATE UPLAND HAVEN" if dist <= 650.0 else "STRATEGIC CRATON RESERVE")
             )
-            candidates.append({
-                "territory_name": t_name,
-                "latitude": float(r["latitude"]),
-                "longitude": float(r["longitude"]),
-                "elevation_m": int(elev2),
-                "distance_km": dist,
-                "elevation_gain_m": gain,
-                "est_transit_hrs": round(dist / 50.0, 1),
-                "haven_tier": tier_label,
-                "grid_status": t_status,
-            })
+            candidates.append(
+                {
+                    "territory_name": t_name,
+                    "latitude": float(r["latitude"]),
+                    "longitude": float(r["longitude"]),
+                    "elevation_m": int(elev2),
+                    "distance_km": dist,
+                    "elevation_gain_m": gain,
+                    "est_transit_hrs": round(dist / 50.0, 1),
+                    "haven_tier": tier_label,
+                    "grid_status": t_status,
+                }
+            )
 
     inland_bearings = [
         ("NW Upland Perimeter Tile (5x5km)", 315, 4.5, 145),
@@ -334,27 +344,27 @@ def rank_safe_havens(df_all, active_zone, telemetry_map=None):
         d_rad = dist_km / 6371.0
         lat_rad = np.radians(lat1)
         lon_rad = np.radians(lon1)
-
         lat2 = np.arcsin(np.sin(lat_rad) * np.cos(d_rad) + np.cos(lat_rad) * np.sin(d_rad) * np.cos(brng))
         lon2 = lon_rad + np.arctan2(
             np.sin(brng) * np.sin(d_rad) * np.cos(lat_rad),
             np.cos(d_rad) - np.sin(lat_rad) * np.sin(lat2),
         )
         elev2 = int(max(elev1 + base_elev, base_elev))
-        candidates.append({
-            "territory_name": f"Tactical Haven: {label}",
-            "latitude": round(float(np.degrees(lat2)), 4),
-            "longitude": round(float(np.degrees(lon2)), 4),
-            "elevation_m": elev2,
-            "distance_km": round(dist_km, 1),
-            "elevation_gain_m": int(elev2 - elev1),
-            "est_transit_hrs": round(dist_km / 50.0, 1),
-            "haven_tier": "TACTICAL REGIONAL HAVEN (5x5km SAFE TILE)",
-            "grid_status": "GREEN / VERIFIED SAFE",
-        })
+        candidates.append(
+            {
+                "territory_name": f"Tactical Haven: {label}",
+                "latitude": round(float(np.degrees(lat2)), 4),
+                "longitude": round(float(np.degrees(lon2)), 4),
+                "elevation_m": elev2,
+                "distance_km": round(dist_km, 1),
+                "elevation_gain_m": int(elev2 - elev1),
+                "est_transit_hrs": round(dist_km / 50.0, 1),
+                "haven_tier": "TACTICAL REGIONAL HAVEN (5x5km SAFE TILE)",
+                "grid_status": "GREEN / VERIFIED SAFE",
+            }
+        )
 
     havens_df = pd.DataFrame(candidates)
     if havens_df.empty:
         return havens_df
-
     return havens_df.sort_values("distance_km").reset_index(drop=True)
